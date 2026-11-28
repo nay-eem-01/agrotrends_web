@@ -28,6 +28,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Action-specific submission feedback and measurable image upload progress | Implemented |
 | Mobile account bottom sheet and simpler profile sharing and reputation | Implemented |
 | Automatic pagination on both Discover feeds | Implemented |
+| Use the More actions menu on draft and published rows in Your stories | Implemented |
 | Verify authenticated flows and image caching after both repos are promoted to staging | Pending live acceptance |
 
 ---

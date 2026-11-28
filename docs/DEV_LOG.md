@@ -5,6 +5,12 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-11-28 · Your stories actions
+
+- Moved Edit and Delete into the shared three-dot menu on published stories and saved drafts. Delete still asks for confirmation.
+
+---
+
 ## 2026-11-27 · Discover feed scrolling
 
 - Discover automatically appends the next batch of questions or stories as the reader scrolls. A failed batch can be retried without discarding posts already loaded.

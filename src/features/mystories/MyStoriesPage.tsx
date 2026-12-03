@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '../../ui/Button'
 import { cx } from '../../ui/cx'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { useSession } from '../auth/session'
+import { PostMenu } from '../threads/PostMenu'
 
 type Tab = 'drafts' | 'published'
 
@@ -138,16 +139,13 @@ function StoryRow({ story }: { story: StorySummary }) {
             {story.readingTimeMinutes ? ` · ${story.readingTimeMinutes} min read` : ''}
           </p>
         </div>
-        {!confirming && (
-          <div className="flex shrink-0 gap-1">
-            <ButtonLink to={`/write/${story.id}`} variant="quiet" size="sm" aria-label={`Edit ${story.title}`}>
-              Edit
-            </ButtonLink>
-            <Button variant="quiet" size="sm" aria-label={`Delete ${story.title}`} onClick={() => setConfirming(true)}>
-              Delete
-            </Button>
-          </div>
-        )}
+        <PostMenu
+          own
+          what="this story"
+          report={{ targetType: 'BLOG', targetId: story.id ?? 0 }}
+          editHref={`/write/${story.id}`}
+          onDelete={() => setConfirming(true)}
+        />
       </div>
       {confirming && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-field px-4 py-3 text-sm">

@@ -6,7 +6,7 @@ import type { StorySummary } from '../../api/types'
 import App from '../../App'
 import { saveLocalDraft } from '../../lib/draft'
 import { envelope, mockApi, page } from '../../test/api'
-import { renderWithProviders } from '../../test/render'
+import { openMoreActions, renderWithProviders } from '../../test/render'
 
 function signedInAs(user: object) {
   localStorage.setItem('agrotrends.refreshToken', 'r0')
@@ -35,7 +35,7 @@ test('drafts list the server drafts and the one on this device', async () => {
   expect(sent.searchParams.get('sortBy')).toBe('lastModifiedDate')
 })
 
-test('published lists the author’s live stories', async () => {
+test('published lists live stories and puts editing in More actions', async () => {
   mockApi({
     ...signedInAs(author),
     'GET /api/authors/me': () => envelope(200, { authorId: 3, name: 'Nasrin' }),
@@ -43,8 +43,14 @@ test('published lists the author’s live stories', async () => {
   })
   renderWithProviders(<App />, '/me/stories?tab=published')
 
-  expect(await screen.findByRole('link', { name: 'Hilsa runs' })).toHaveAttribute('href', '/stories/live-one')
-  expect(screen.getByRole('link', { name: 'Edit Hilsa runs' })).toHaveAttribute('href', '/write/81')
+  const storyLink = await screen.findByRole('link', { name: 'Hilsa runs' })
+  expect(storyLink).toHaveAttribute('href', '/stories/live-one')
+  const row = storyLink.closest('li')!
+  expect(within(row).queryByRole('link', { name: /Edit/ })).not.toBeInTheDocument()
+  expect(within(row).queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
+  const menu = await openMoreActions(row)
+  expect(menu.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', '/write/81')
+  expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
 })
 
 test('deleting asks first, then removes the story', async () => {
@@ -59,13 +65,15 @@ test('deleting asks first, then removes the story', async () => {
   })
   renderWithProviders(<App />, '/me/stories')
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Delete Jute retting' }))
-  const row = screen.getByText(/Delete “Jute retting”\?/).closest('li')!
-  await userEvent.click(within(row).getByRole('button', { name: 'Keep it' }))
+  const user = userEvent.setup()
+  const row = (await screen.findByRole('link', { name: 'Jute retting' })).closest('li')!
+  await user.click((await openMoreActions(row, user)).getByRole('menuitem', { name: 'Delete' }))
+  expect(within(row).getByText(/Delete “Jute retting”\?/)).toBeInTheDocument()
+  await user.click(within(row).getByRole('button', { name: 'Keep it' }))
   expect(api.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Delete Jute retting' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Delete story' }))
+  await user.click((await openMoreActions(row, user)).getByRole('menuitem', { name: 'Delete' }))
+  await user.click(within(row).getByRole('button', { name: 'Delete story' }))
   await waitFor(() => expect(screen.getByText(/No drafts/)).toBeInTheDocument())
 })
 

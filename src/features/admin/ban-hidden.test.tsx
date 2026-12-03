@@ -49,12 +49,14 @@ test('staff ban from a profile, with a reason, and can lift it', async () => {
 test('people who are not staff see no ban controls', async () => {
   mockApi({
     ...signedInAs({ id: 2, name: 'Karim' }),
+    'GET /api/users/8/profile': () => envelope(200, { userId: 8, name: 'Nasrin' }),
     'GET /api/users/2/reputation': () => envelope(200, { total: 0, topics: [] }),
     'GET /api/users/8/reputation': () => envelope(200, { total: 3, topics: [] }),
     'GET /api/questions/all/user/8': () => envelope(200, page([])),
   })
   renderWithProviders(<App />, '/users/8')
-  await screen.findByRole('heading', { name: 'Answers questions on' })
+  await screen.findByRole('heading', { level: 1, name: 'Nasrin' })
+  await screen.findByRole('button', { name: 'Account' })
   expect(screen.queryByRole('button', { name: 'Ban the account' })).not.toBeInTheDocument()
 })
 

@@ -5,6 +5,13 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-04 — Grow Guides and My Plans
+
+- Added a category-filtered directory, shared guide layout and a private checklist for each saved plan. The sample guides are chilli, marigold and pink guava.
+- The phone-sized Playwright flow covers all three guides. Run `npm run e2e -- grow-guides.spec.ts` and set `E2E_EMAIL` and `E2E_PASSWORD` to a confirmed local account for the save-and-progress flow.
+
+---
+
 ## 2026-11-28 · Your stories actions
 
 - Moved Edit and Delete into the shared three-dot menu on published stories and saved drafts. Delete still asks for confirmation.

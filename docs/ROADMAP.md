@@ -13,6 +13,15 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 ---
 
+## Grow Guides
+
+| Step | Status |
+|---|---|
+| Add the guide directory and reusable slug-based detail | Implemented |
+| Add My Plans and individual checklists | Implemented |
+
+---
+
 ## Live application follow-up (2026-11-18)
 
 | Step | Status |

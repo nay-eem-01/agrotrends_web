@@ -1,4 +1,4 @@
-import { BookOpen, ChatCircleText, Compass, House, NotePencil, Newspaper, Plus, SealCheck, Sparkle, UserCircle, Users, type Icon } from '@phosphor-icons/react'
+import { BookOpen, ChatCircleText, ClipboardText, Compass, House, NotePencil, Newspaper, Plus, PottedPlant, SealCheck, Sparkle, UserCircle, Users, type Icon } from '@phosphor-icons/react'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { cn } from 'cn'
@@ -66,12 +66,14 @@ export function AppSidebar() {
     { to: '/', end: true, label: signedIn ? t('Home') : t('Discover'), icon: signedIn ? House : Compass },
     { to: '/questions', label: t('Questions'), icon: ChatCircleText },
     { to: '/stories', label: t('Stories'), icon: Newspaper },
+    { to: '/guides', label: t('Grow guides'), icon: PottedPlant },
     { to: '/advisor', label: t('AI advisor'), icon: Sparkle },
   ]
   const yours: { to: string; label: string; icon: Icon }[] = signedIn
     ? [
         ...(user?.id != null ? [{ to: `/users/${user.id}`, label: t('Your profile'), icon: UserCircle }] : []),
         { to: '/library', label: t('Reading list'), icon: BookOpen },
+        { to: '/me/plans', label: t('My plans'), icon: ClipboardText },
         { to: '/me/stories', label: t('Your stories'), icon: NotePencil },
         ...(expertAnywhere ? [{ to: '/review', label: t('Review queue'), icon: SealCheck }] : []),
       ]

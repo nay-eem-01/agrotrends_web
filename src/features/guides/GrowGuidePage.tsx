@@ -1,75 +1,76 @@
-import type { FormEvent } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ApiError, errorMessage } from '../../api/errors'
 import { useGrowGuide, useSaveGrowPlan, type GuideDetail } from '../../api/growGuides'
-import { signInPath } from '../../lib/auth'
-import { useT } from '../../lib/i18n'
+import { useLang, useT } from '../../lib/i18n'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
-import { Button, ButtonLink } from '../../ui/Button'
+import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/TextField'
 import { useSession } from '../auth/session'
-import { GrowingConditions, GrowingSteps, GuideBack, GuideLoadError } from './GuideContent'
+import { GuideBack, GuideContent, GuideLoadError } from './GuideContent'
+import { guestPlanPath, startGuestPlan } from './guestPlans'
 
 export function GrowGuidePage() {
-  const t = useT()
+  const t = useT('bn')
+  const interfaceLang = useLang('bn')
   const { slug = '' } = useParams()
   const query = useGrowGuide(slug)
   const guide = query.data
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-7 sm:px-8 sm:pt-10">
+    <div lang={interfaceLang} className="mx-auto max-w-3xl px-4 pt-7 sm:px-8 sm:pt-10">
       <GuideBack to="/guides" label={t('Grow guides')} />
-      {query.isPending && <RowsSkeleton label={t('Loading grow guide')} count={3} />}
-      {query.isError && !guide && (query.error instanceof ApiError && query.error.isNotFound
+      {(query.isPending || (query.isFetching && !query.isFetchedAfterMount)) && <RowsSkeleton label={t('Loading grow guide')} count={3} />}
+      {query.isError && (query.error instanceof ApiError && query.error.isNotFound
         ? <GuideLoadError message={t('This grow guide could not be found.')} />
         : <GuideLoadError message={t('Could not load the grow guide.')} retry={query.refetch} />)}
-      {guide && (
+      {guide && query.isFetchedAfterMount && !query.isError && (
         <>
-          <header lang="en">
-            <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">{guide.guide.title}</h1>
-            <p className="mt-3 text-lg text-muted-foreground">{guide.guide.summary}</p>
-            <p className="mt-4 leading-relaxed">{guide.content.overview}</p>
-          </header>
-          <GrowingConditions content={guide.content} />
-          <SavePlanForm key={`${slug}:${guide.version}`} guide={guide} />
-          <GrowingSteps steps={guide.content.steps} />
+          <title>{`${guide.content.title} – AgroTrends`}</title>
+          <GuideContent content={guide.content} steps={guide.steps}
+            action={<UseGuide key={guide.revisionId} guide={guide} />} />
         </>
       )}
     </div>
   )
 }
 
-function SavePlanForm({ guide }: { guide: GuideDetail }) {
-  const t = useT()
+function UseGuide({ guide }: { guide: GuideDetail }) {
+  const t = useT('bn')
   const { status, user } = useSession()
   const save = useSaveGrowPlan(user?.id)
   const navigate = useNavigate()
-  const slug = guide.guide.slug
+  const [storageError, setStorageError] = useState(false)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim()
-    const requestKey = save.variables?.name === name ? save.variables.requestKey : crypto.randomUUID()
-    save.mutate({ slug, version: guide.version, name, requestKey }, {
-      onSuccess: (plan) => navigate(`/me/plans/${plan.id}`),
-    })
+  function startLocal() {
+    try {
+      navigate(guestPlanPath(startGuestPlan(guide).id))
+    } catch {
+      setStorageError(true)
+    }
   }
 
-  if (status === 'restoring') return null
   return (
-    <section className="mt-8 rounded-xl border border-border p-5">
-      <h2 className="font-serif text-2xl font-semibold">{t('Save to my plans')}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t('Save this guide to check off steps as your plant grows.')}</p>
+    <section className="mt-5 rounded-xl border border-border p-4">
       {status === 'signed-in' ? (
-        <form onSubmit={submit} className="mt-4">
+        <form onSubmit={(event) => {
+          event.preventDefault()
+          const name = String(new FormData(event.currentTarget).get('name') ?? '').trim()
+          const requestKey = save.variables?.name === name ? save.variables.requestKey : crypto.randomUUID()
+          save.mutate({ slug: guide.guide.slug, version: guide.version, name, requestKey }, {
+            onSuccess: (plan) => navigate(`/me/plans/${plan.id}`),
+          })
+        }}>
           <div className="flex flex-wrap items-end gap-3">
-            <TextField label={t('Plan name (optional)')} name="name" disabled={save.isPending} maxLength={120} placeholder={guide.guide.title} className="min-w-0 flex-1 basis-48" />
-            <Button type="submit" loading={save.isPending}>{t('Save plan')}</Button>
+            <TextField label={t('Plan name (optional)')} name="name" disabled={save.isPending} maxLength={120}
+              placeholder={guide.guide.title} className="min-w-0 flex-1 basis-40" />
+            <Button type="submit" loading={save.isPending}>{t('Use this guide')}</Button>
           </div>
           {save.isError && <p role="alert" className="mt-2 text-sm text-destructive">{errorMessage(save.error)}</p>}
         </form>
       ) : (
-        <ButtonLink className="mt-4" to={signInPath(`/guides/${slug}`)}>{t('Sign in to save')}</ButtonLink>
+        <Button disabled={status === 'restoring'} onClick={startLocal}>{t('Use this guide')}</Button>
       )}
+      {storageError && <p role="alert" className="mt-2 text-sm text-destructive">{t('This browser could not save your checklist. Check your storage settings and try again.')}</p>}
     </section>
   )
 }

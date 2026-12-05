@@ -1,82 +1,111 @@
-import { ArrowUpRight, Check, Flower, Leaf, Plant, PottedPlant, Carrot } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useGrowGuides, type GuideCategory } from '../../api/growGuides'
-import { useSession } from '../auth/session'
-import { useT } from '../../lib/i18n'
+import { ArrowUpRight, FirstAidKit, PottedPlant, Sun } from '@phosphor-icons/react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useGrowGuideGroups, useGrowGuides, type GuideGroup, type GuideKind, type GuideSetup } from '../../api/growGuides'
+import { useLang, useT } from '../../lib/i18n'
 import { Button, ButtonLink } from '../../ui/Button'
-import { cn } from 'cn'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { GuideLoadError } from './GuideContent'
+import { groupLabels, guideHtmlLang, kindLabels, setupLabels } from './guideLabels'
 
-const categories = [
-  { value: 'VEGETABLE', label: 'Vegetables', icon: Carrot },
-  { value: 'HERB', label: 'Herbs', icon: Leaf },
-  { value: 'FLOWER', label: 'Flowers', icon: Flower },
-  { value: 'FRUIT', label: 'Fruits', icon: Plant },
+const entries = [
+  { kind: 'PLANT', icon: PottedPlant },
+  { kind: 'SETUP', icon: Sun },
+  { kind: 'PROBLEM', icon: FirstAidKit },
 ] as const
 
 export function GrowGuidesPage() {
-  const t = useT()
-  const [category, setCategory] = useState<GuideCategory | null>(null)
-  const { status } = useSession()
-  const query = useGrowGuides(category)
+  const t = useT('bn')
+  const interfaceLang = useLang('bn')
+  const [params, setParams] = useSearchParams()
+  const kind = entries.find((entry) => entry.kind === params.get('kind'))?.kind
+  const groups = useGrowGuideGroups()
+  const availableGroups = groups.data?.groups.filter((entry) => !kind || kind === entry.kind) ?? []
+  const group = availableGroups.find((entry) => entry.group === params.get('group'))?.group
+  const setup = (Object.keys(setupLabels) as GuideSetup[]).find((entry) => entry === params.get('setup'))
+  const search = params.get('q')?.trim().slice(0, 120)
+  const query = useGrowGuides({ kind, group, setup, q: search })
   const guides = query.data?.pages.flatMap(({ content }) => content) ?? []
 
+  function select(next: { kind?: GuideKind; group?: GuideGroup; setup?: GuideSetup; q?: string }) {
+    setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value != null && value !== '')))
+  }
+
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-7 sm:px-8 sm:pt-10">
-      <header className="flex flex-wrap items-end justify-between gap-5 rounded-2xl bg-surface px-5 py-7 sm:px-8 sm:py-10">
+    <div lang={interfaceLang} className="mx-auto max-w-5xl px-4 pt-7 sm:px-8 sm:pt-10">
+      <title>{`${t('Grow guides')} – AgroTrends`}</title>
+      <header className="flex flex-wrap items-end justify-between gap-5 rounded-2xl bg-surface px-5 py-7 sm:px-8">
         <div className="max-w-xl">
-          <PottedPlant size={34} aria-hidden="true" className="mb-4 text-primary" />
           <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">{t('Grow guides')}</h1>
           <p className="mt-3 text-muted-foreground">{t('Find step-by-step guides for pots, balconies and other small spaces.')}</p>
         </div>
-        {status === 'signed-in' && <ButtonLink to="/me/plans" variant="secondary">{t('My plans')}</ButtonLink>}
+        <ButtonLink to="/me/plans" variant="secondary">{t('My plans')}</ButtonLink>
       </header>
 
-      <fieldset className="my-6">
-        <legend className="sr-only">{t('Filter guides by plant type')}</legend>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={filterClass(category === null)} aria-pressed={category === null} onClick={() => setCategory(null)}>
-            {category === null && <Check size={14} aria-hidden="true" />}
-            {t('All plants')}
-          </button>
-          {categories.map(({ value, label }) => (
-            <button type="button" key={value} className={filterClass(category === value)} aria-pressed={category === value} onClick={() => setCategory(value)}>
-              {category === value && <Check size={14} aria-hidden="true" />}
-              {t(label)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <div className="mt-5 grid gap-2 sm:grid-cols-3" aria-label={t('Browse by guide type')}>
+        {entries.map(({ kind: value, icon: Icon }) => (
+          <Button key={value} variant={kind === value ? 'primary' : 'secondary'} aria-pressed={kind === value}
+            onClick={() => select({ kind: kind === value ? undefined : value, setup, q: search })}>
+            <Icon size={18} aria-hidden="true" />
+            {t(kindLabels[value])}
+          </Button>
+        ))}
+      </div>
 
+      <search>
+      <form key={search ?? ''} className="mt-6 flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+          select({ kind, group, setup, q })
+        }}>
+        <label className="min-w-0 flex-1 basis-44 text-sm font-medium">
+          {t('Search grow guides')}
+          <input type="search" name="q" maxLength={120} defaultValue={search}
+            className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3" />
+        </label>
+        <Button type="submit">{t('Search')}</Button>
+        {search && <Button variant="secondary" onClick={() => select({ kind, group, setup })}>{t('Clear search')}</Button>}
+      </form>
+      </search>
+
+      <div className="my-5 flex flex-wrap gap-3">
+        <label className="min-w-0 flex-1 basis-40 text-sm font-medium">
+          {t('Guide group')}
+          <select value={group ?? ''} onChange={(event) => select({ kind, group: event.target.value as GuideGroup, setup, q: search })}
+            className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3">
+            <option value="">{t('All groups')}</option>
+            {availableGroups.map((entry) => <option key={entry.group} value={entry.group}>{t(groupLabels[entry.group])}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 flex-1 basis-40 text-sm font-medium">
+          {t('Suitable spaces')}
+          <select value={setup ?? ''} onChange={(event) => select({ kind, group, setup: event.target.value as GuideSetup, q: search })}
+            className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3">
+            <option value="">{t('All spaces')}</option>
+            {(Object.keys(setupLabels) as GuideSetup[]).map((entry) => <option key={entry} value={entry}>{t(setupLabels[entry])}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {groups.isError && <GuideLoadError message={t('Could not load guide groups.')} retry={groups.refetch} />}
       {query.isPending && <RowsSkeleton label={t('Loading grow guides')} count={3} />}
       {query.isError && !query.data && <GuideLoadError message={t('Could not load the grow guides.')} retry={query.refetch} />}
-      {query.isSuccess && guides.length === 0 && <p className="rounded-xl bg-surface p-5 text-muted-foreground">{t('No guides in this category yet.')}</p>}
+      {query.isSuccess && !guides.length && <p className="rounded-xl bg-surface p-5 text-muted-foreground">{t('No guides match your search.')}</p>}
 
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {guides.map((guide) => {
-          const group = categories.find(({ value }) => value === guide.category)
-          const Icon = group?.icon ?? Plant
-          return (
-            <li key={guide.slug}>
-              <Link
-                to={`/guides/${guide.slug}`}
-                className="group flex h-full flex-col rounded-xl border border-border p-5 transition-colors hover:border-primary hover:bg-surface"
-              >
-                <div className="mb-5 flex items-center justify-between">
-                  <span className="grid size-11 place-items-center rounded-full bg-secondary text-primary"><Icon size={24} aria-hidden="true" /></span>
-                  <ArrowUpRight size={18} aria-hidden="true" className="text-primary" />
-                </div>
-                {group && <p className="text-sm font-medium text-muted-foreground">{t(group.label)}</p>}
-                <h2 className="mt-1 font-serif text-2xl font-semibold">{guide.title}</h2>
-                <p className="mt-2 text-sm text-muted-foreground">{guide.summary}</p>
-              </Link>
-            </li>
-          )
-        })}
+        {guides.map((guide) => (
+          <li key={guide.id}>
+            <Link to={`/guides/${guide.slug}`} className="flex h-full flex-col rounded-xl border border-border p-5 hover:border-primary hover:bg-surface">
+              <div className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+                <span>{t(groupLabels[guide.group])}</span>
+                <ArrowUpRight size={18} aria-hidden="true" className="shrink-0 text-primary" />
+              </div>
+              <h2 lang={guideHtmlLang(guide.language)} className="mt-2 font-serif text-2xl font-semibold">{guide.title}</h2>
+              <p lang={guideHtmlLang(guide.language)} className="mt-2 text-sm text-muted-foreground">{guide.summary}</p>
+            </Link>
+          </li>
+        ))}
       </ul>
-
       {query.isFetchNextPageError && <GuideLoadError message={t('Could not load more guides.')} retry={query.fetchNextPage} />}
       {query.hasNextPage && !query.isFetchNextPageError && (
         <Button className="mt-6" variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
@@ -85,10 +114,4 @@ export function GrowGuidesPage() {
       )}
     </div>
   )
-}
-
-function filterClass(selected: boolean) {
-  return cn('inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium', selected
-    ? 'bg-primary text-primary-foreground'
-    : 'bg-secondary text-secondary-foreground hover:bg-surface')
 }

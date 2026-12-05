@@ -67,13 +67,13 @@ export function AppSidebar() {
     { to: '/questions', label: t('Questions'), icon: ChatCircleText },
     { to: '/stories', label: t('Stories'), icon: Newspaper },
     { to: '/guides', label: t('Grow guides'), icon: PottedPlant },
+    { to: '/me/plans', label: t('My plans'), icon: ClipboardText },
     { to: '/advisor', label: t('AI advisor'), icon: Sparkle },
   ]
   const yours: { to: string; label: string; icon: Icon }[] = signedIn
     ? [
         ...(user?.id != null ? [{ to: `/users/${user.id}`, label: t('Your profile'), icon: UserCircle }] : []),
         { to: '/library', label: t('Reading list'), icon: BookOpen },
-        { to: '/me/plans', label: t('My plans'), icon: ClipboardText },
         { to: '/me/stories', label: t('Your stories'), icon: NotePencil },
         ...(expertAnywhere ? [{ to: '/review', label: t('Review queue'), icon: SealCheck }] : []),
       ]

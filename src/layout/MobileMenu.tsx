@@ -45,12 +45,10 @@ export function MobileMenu({ signedIn, anonymous }: { signedIn: boolean; anonymo
             <PottedPlant size={20} aria-hidden="true" />
             {t('Grow guides')}
           </NavLink>
-          {signedIn && (
-            <NavLink to="/me/plans" onClick={close} className={row}>
-              <ClipboardText size={20} aria-hidden="true" />
-              {t('My plans')}
-            </NavLink>
-          )}
+          <NavLink to="/me/plans" onClick={close} className={row}>
+            <ClipboardText size={20} aria-hidden="true" />
+            {t('My plans')}
+          </NavLink>
           <NavLink to="/advisor" onClick={close} className={row}>
             <Sparkle size={20} aria-hidden="true" />
             {t('AI advisor')}

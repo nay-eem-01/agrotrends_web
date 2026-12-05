@@ -17,6 +17,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 | Step | Status |
 |---|---|
+| Extend the catalog, guest checklists and staff publishing for Phase 1 | Implemented on the feature branch |
 | Add the guide directory and reusable slug-based detail | Implemented |
 | Add My Plans and individual checklists | Implemented |
 

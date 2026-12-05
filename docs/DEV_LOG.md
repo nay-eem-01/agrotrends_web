@@ -5,6 +5,13 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-05 — Grow Guides Phase 1
+
+- Added the Bangla-first catalog, guest checklists with local progress and explicit account import, and the staff guide editor and preview.
+- The Playwright flow uses disposable accounts and a disposable database. Set a confirmed editor with `GROW_GUIDES_EDIT` as `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` plus the existing `E2E_EMAIL` and `E2E_PASSWORD` and a second reader as `E2E_OTHER_EMAIL` and `E2E_OTHER_PASSWORD`.
+
+---
+
 ## 2026-12-04 — Grow Guides and My Plans
 
 - Added a category-filtered directory, shared guide layout and a private checklist for each saved plan. The sample guides are chilli, marigold and pink guava.

@@ -96,7 +96,7 @@ function Editor({ guide }: { guide?: StaffGuide }) {
         links: fields.links.filter(({ label, url }) => label || url),
         sources: fields.sources.filter(({ label, url }) => label || url) },
     }
-    action.mutate(guide ? { kind: 'save', draft: clean } : { kind: 'create', slug, draft: clean }, {
+    action.mutate(guide ? { kind: 'save', draft: clean, draftVersion: guide.draftVersion } : { kind: 'create', slug, draft: clean }, {
       onSuccess: (saved) => {
         if (!guide) navigate(`/admin/grow-guides/${saved.id}`, { replace: true })
         setMessage(t('Guide draft saved.'))

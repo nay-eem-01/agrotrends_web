@@ -3396,7 +3396,7 @@ export interface components {
         };
         CreateGuide: {
             slug: string;
-            draft: components["schemas"]["GuideDraft"];
+            draft: components["schemas"]["SaveGrowGuideDraftRequest"];
         };
         GroupList: {
             groups: components["schemas"]["GroupSummary"][];
@@ -3434,6 +3434,12 @@ export interface components {
         GuideDraft: {
             fields: components["schemas"]["GuideFields"];
             steps: components["schemas"]["StepInput"][];
+        };
+        SaveGrowGuideDraftRequest: {
+            fields: components["schemas"]["GuideFields"];
+            steps: components["schemas"]["StepInput"][];
+            /** Format: int64 */
+            draftVersion?: number;
         };
         GuideFields: {
             /** @enum {string} */
@@ -15428,7 +15434,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GuideDraft"];
+                "application/json": components["schemas"]["SaveGrowGuideDraftRequest"];
             };
         };
         responses: {

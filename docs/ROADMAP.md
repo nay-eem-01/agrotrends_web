@@ -15,6 +15,8 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 ## Grow Guides
 
+- [x] Send the editor’s draft version when saving to protect simultaneous edits.
+
 | Step | Status |
 |---|---|
 | Extend the catalog, guest checklists and staff publishing for Phase 1 | Implemented on the feature branch |

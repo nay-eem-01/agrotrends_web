@@ -145,7 +145,7 @@ export function useStaffGrowGuide(id: string) {
 
 type EditorialAction =
   | { kind: 'create'; slug: string; draft: GuideDraft }
-  | { kind: 'save'; draft: GuideDraft }
+  | { kind: 'save'; draft: GuideDraft; draftVersion: StaffGuide['draftVersion'] }
   | { kind: 'publish'; draftVersion: number }
   | { kind: 'unpublish' }
   | { kind: 'withdraw'; revisionId: number }
@@ -157,7 +157,7 @@ export function useGuideEditorialAction(id: string) {
       const path = `${editor}/${id}`
       switch (action.kind) {
         case 'create': return api<StaffGuide>(editor, { method: 'POST', body: { slug: action.slug, draft: action.draft } })
-        case 'save': return api<StaffGuide>(`${path}/draft`, { method: 'PUT', body: action.draft })
+        case 'save': return api<StaffGuide>(`${path}/draft`, { method: 'PUT', body: { ...action.draft, draftVersion: action.draftVersion } })
         case 'publish': return api<StaffGuide>(`${path}/publish`, { method: 'POST', body: { draftVersion: action.draftVersion } })
         case 'withdraw': return api<StaffGuide>(`${path}/revisions/${action.revisionId}/withdraw`, { method: 'POST' })
         default: return api<StaffGuide>(`${path}/${action.kind}`, { method: 'POST' })

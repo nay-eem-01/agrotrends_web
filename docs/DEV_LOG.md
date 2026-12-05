@@ -5,6 +5,12 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-05 — Protect staff guide edits
+
+- Staff draft saves include the version loaded by the editor. The backend rejects a stale save and asks the editor to reload and try again.
+
+---
+
 ## 2026-12-05 — Grow Guides Phase 1
 
 - Added the Bangla-first catalog, guest checklists with local progress and explicit account import, and the staff guide editor and preview.

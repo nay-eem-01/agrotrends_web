@@ -211,6 +211,13 @@ test.describe('Grow Guides Phase 1 on a disposable database', () => {
     await main.getByRole('button', { name: 'Save draft' }).click()
     await expect(page).toHaveURL(/\/admin\/grow-guides\/\d+$/)
     expect((await page.request.get(`/api/grow-guides/${slug}`)).status()).toBe(404)
+    await main.getByLabel('Short summary').fill('হালনাগাদ পরীক্ষার নমুনা।')
+    const saved = page.waitForResponse((response) =>
+      response.request().method() === 'PUT' && response.url().endsWith('/draft'))
+    await main.getByRole('button', { name: 'Save draft' }).click()
+    const draftResponse = await saved
+    expect(draftResponse.ok()).toBeTruthy()
+    expect(draftResponse.request().postDataJSON()).toMatchObject({ draftVersion: 1 })
     await main.getByRole('button', { name: 'Preview draft' }).click()
     await expect(main.getByRole('heading', { name: title })).toBeVisible()
     await main.getByRole('button', { name: 'Publish guide' }).click()

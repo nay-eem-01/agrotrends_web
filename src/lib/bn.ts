@@ -26,6 +26,11 @@ export const BN: Record<string, string> = {
   "Flowering": "ফুল ফোটা",
   "Flowering problems": "ফুলের সমস্যা",
   "Grow a plant": "গাছ লাগাই",
+  "Edit published guide": "প্রকাশিত নির্দেশিকা সম্পাদনা করুন",
+  "Delete guide": "নির্দেশিকা মুছুন",
+  "Delete this guide?": "এই নির্দেশিকা মুছে ফেলবেন?",
+  "The guide will disappear from the catalog and dashboard. Readers can still open their saved checklists.":
+    "ক্যাটালগ ও ড্যাশবোর্ড থেকে নির্দেশিকাটি সরে যাবে। পাঠকেরা তাঁদের সংরক্ষিত চেকলিস্ট খুলতে পারবেন।",
   "Guide draft saved.": "নির্দেশিকার খসড়া সংরক্ষিত হয়েছে।",
   "Guide group": "নির্দেশিকার বিভাগ",
   "Guide title": "নির্দেশিকার শিরোনাম",

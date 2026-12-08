@@ -360,6 +360,7 @@ export const BN: Record<string, string> = {
   'Be the first to share what is working in your field.': 'আপনার মাঠে যা কাজ করছে, প্রথম আপনিই লিখুন।',
   "You're all caught up.": 'সব পড়া হয়ে গেছে।',
   "Couldn't load more stories.": 'আর লেখা আনা গেল না।',
+  "Couldn't load more questions.": 'আর প্রশ্ন আনা গেল না।',
   'Loading stories': 'লেখা লোড হচ্ছে',
   'Show more stories': 'আরও লেখা দেখুন',
   '{n} min read': '{n} মিনিটে পড়া',

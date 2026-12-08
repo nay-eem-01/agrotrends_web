@@ -83,7 +83,7 @@ export function StoryList({ ready, query, empty, layout = 'rows' }: { ready: boo
     const label = t('Loading stories')
     return layout === 'grid' ? <StoryGridSkeleton label={label} /> : <RowsSkeleton label={label} kind="story" />
   }
-  if (query.isError) {
+  if (query.isError && !query.isFetchNextPageError) {
     return (
       <div className="py-16">
         <p role="alert" className="text-muted-foreground">
@@ -175,7 +175,7 @@ function MoreStories({ hasMore, loading, failed, onMore }: { hasMore: boolean; l
   }
   return (
     <div ref={sentinel} className="flex flex-col items-center gap-2 py-10">
-      {failed && <p className="text-sm text-muted-foreground">{t('Couldn\'t load more stories.')}</p>}
+      {failed && <p role="alert" className="text-sm text-muted-foreground">{t('Couldn\'t load more stories.')}</p>}
       <Button variant="secondary" size="sm" loading={loading} onClick={onMore}>
         {failed ? t('Try again') : t('Show more stories')}
       </Button>

@@ -1,19 +1,17 @@
 import { Plus, Sparkle } from '@phosphor-icons/react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { cn } from 'cn'
 import { useCategories } from '../../api/categories'
-import { errorMessage } from '../../api/errors'
 import { useQuestions } from '../../api/questions'
 import { readQuestionFilters, type QuestionFilters } from '../../lib/agri'
 import { useT } from '../../lib/i18n'
-import { Button, ButtonLink } from '../../ui/Button'
+import { ButtonLink } from '../../ui/Button'
 import { Sprig } from '../../ui/Botanical'
 import { ActiveFilters, FilterButton, FilterChip } from '../feed/AgriFilterBar'
 import { TopicChips } from '../topics/TopicChips'
 import { questionFeedLayout } from './QuestionSkeleton'
-import { QuestionCard } from './QuestionRow'
+import { QuestionList } from './QuestionList'
 
 /** The URL of this list with `changes` applied to its query; `undefined` removes a parameter. */
 export function useListPath() {
@@ -39,7 +37,6 @@ export function QuestionsPage() {
   const [params] = useSearchParams()
   const filters = readQuestionFilters(params)
   const questions = useQuestions(filters)
-  const list = questions.data?.pages.flatMap((page) => page.content) ?? []
   const filtered = Object.keys(filters).some((key) => key !== 'unanswered')
 
   return (
@@ -58,30 +55,7 @@ export function QuestionsPage() {
       <div className={questionFeedLayout.columns}>
         <div className="min-w-0">
           <Toolbar filters={filters} />
-          {questions.isPending ? (
-            <RowsSkeleton label={t('Loading questions')} kind="question" />
-          ) : questions.isError ? (
-            <p role="alert" className="py-16 text-muted-foreground">
-              {errorMessage(questions.error)}
-            </p>
-          ) : list.length === 0 ? (
-            <EmptyList filtered={filtered} unanswered={filters.unanswered} />
-          ) : (
-            <>
-              <ul className="border-t border-border">
-                {list.map((question) => (
-                  <QuestionCard key={question.questionId} question={question} />
-                ))}
-              </ul>
-              {questions.hasNextPage && (
-                <div className="flex justify-center py-8">
-                  <Button variant="secondary" size="sm" loading={questions.isFetchingNextPage} onClick={() => void questions.fetchNextPage()}>
-                    {t('Show more questions')}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
+          <QuestionList query={questions} empty={<EmptyList filtered={filtered} unanswered={filters.unanswered} />} />
         </div>
         <aside className={questionFeedLayout.sidebar}>
           <div className="sticky top-24 flex flex-col gap-6">

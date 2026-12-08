@@ -2,7 +2,11 @@ import { cn } from 'cn'
 import { Link } from 'react-router-dom'
 
 /** The leaf mark plus the wordmark. The mark alone is the favicon. In the footer it's plain, so home has one link. */
-export function Logo({ link = true, compactOnMobile = false }: { link?: boolean; compactOnMobile?: boolean }) {
+export function Logo({ link = true, compactOnMobile = false, markOnlyOnNarrow = false }: {
+  link?: boolean
+  compactOnMobile?: boolean
+  markOnlyOnNarrow?: boolean
+}) {
   const mark = (
     <>
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" className={cn('shrink-0', compactOnMobile && 'max-[439px]:size-[22px]')}>
@@ -13,11 +17,15 @@ export function Logo({ link = true, compactOnMobile = false }: { link?: boolean;
           fill="var(--color-mustard)"
         />
       </svg>
-      <span className={cn('font-serif text-lg font-bold whitespace-nowrap tracking-[-0.02em] text-ink sm:text-xl', compactOnMobile && 'max-[439px]:text-base')}>AgroTrends</span>
+      <span className={cn(
+        'font-serif text-lg font-bold whitespace-nowrap tracking-[-0.02em] text-ink sm:text-xl',
+        compactOnMobile && 'max-[439px]:text-base max-[359px]:text-sm',
+        markOnlyOnNarrow && 'max-[419px]:hidden',
+      )}>AgroTrends</span>
     </>
   )
   return link ? (
-    <Link to="/" className={cn('flex min-h-11 shrink-0 items-center gap-2 rounded-md', compactOnMobile && 'max-[439px]:gap-1')} aria-label="AgroTrends home">
+    <Link to="/" className={cn('flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md', compactOnMobile && 'max-[439px]:gap-1')} aria-label="AgroTrends home">
       {mark}
     </Link>
   ) : (

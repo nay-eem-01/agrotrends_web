@@ -193,7 +193,7 @@ test.describe('Grow Guides Phase 1 on a disposable database', () => {
     expect((await request.get(`/api/grow-guides/${fixture.slug}`)).status()).toBe(404)
   })
 
-  test('a staff editor publishes a fourth plant using the same build, and its guest progress stays separate', async ({ page, browser, baseURL }) => {
+  test('a staff editor creates, edits, publishes and deletes a guide', async ({ page, browser, baseURL }) => {
     await page.goto('/admin/grow-guides')
     await page.getByLabel('Admin e-mail or phone', { exact: true }).fill(staff.email!)
     await page.getByLabel('Password', { exact: true }).fill(staff.password!)
@@ -223,6 +223,19 @@ test.describe('Grow Guides Phase 1 on a disposable database', () => {
     await main.getByRole('button', { name: 'Publish guide' }).click()
     await expect(main.getByRole('link', { name: 'Open public guide' })).toBeVisible()
 
+    await main.getByRole('button', { name: 'Edit published guide' }).click()
+    await expect(main.getByLabel('Guide title')).toHaveValue(title)
+    const updatedSummary = 'প্রকাশের পর নির্দেশিকাটি সম্পাদনা করা হয়েছে।'
+    await main.getByLabel('Short summary').fill(updatedSummary)
+    await main.getByRole('button', { name: 'Save draft' }).click()
+    await expect(main.getByRole('button', { name: 'Edit published guide' })).toHaveCount(0)
+    await main.getByRole('button', { name: 'Preview draft' }).click()
+    await main.getByRole('button', { name: 'Publish guide' }).click()
+    await expect.poll(async () => {
+      const response = await page.request.get(`/api/grow-guides/${slug}`)
+      return (await response.json()).payload.content.summary
+    }).toBe(updatedSummary)
+
     const guest = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 } })
     try {
       await guest.addInitScript(() => localStorage.setItem('agrotrends.lang', 'en'))
@@ -238,5 +251,15 @@ test.describe('Grow Guides Phase 1 on a disposable database', () => {
     } finally {
       await guest.close()
     }
+
+    await main.getByRole('button', { name: 'Delete guide' }).click()
+    const dialog = page.getByRole('alertdialog', { name: 'Delete this guide?' })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    expect((await page.request.get(`/api/grow-guides/${slug}`)).ok()).toBeTruthy()
+    await main.getByRole('button', { name: 'Delete guide' }).click()
+    await dialog.getByRole('button', { name: 'Delete guide' }).click()
+    await expect(page).toHaveURL(/\/admin\/grow-guides$/)
+    expect((await page.request.get(`/api/grow-guides/${slug}`)).status()).toBe(404)
+    await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0)
   })
 })

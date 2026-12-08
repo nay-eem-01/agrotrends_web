@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  useGuideEditorialAction, useLoadEditorRevision, useStaffGrowGuide, useStaffGrowGuides,
+  useDeleteGrowGuide, useGuideEditorialAction, useLoadEditorRevision, useStaffGrowGuide, useStaffGrowGuides,
   type GuideDraft, type GuideFields, type GuideKind, type StaffGuide,
 } from '../../api/growGuides'
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { errorMessage } from '../../api/errors'
 import { useT } from '../../lib/i18n'
-import { Button, ButtonLink } from '../../ui/Button'
+import { Button, ButtonLink, buttonClass } from '../../ui/Button'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { TextArea } from '../../ui/TextArea'
 import { TextField } from '../../ui/TextField'
@@ -65,6 +69,41 @@ function EditorialPage({ id }: { id: string }) {
   return <Editor key={`${guide.id}:${guide.draftVersion}:${guide.publishedRevisionId}`} guide={guide} />
 }
 
+function DeleteGuide({ id, disabled }: { id: string; disabled: boolean }) {
+  const t = useT('bn')
+  const navigate = useNavigate()
+  const remove = useDeleteGrowGuide(id)
+  const [open, setOpen] = useState(false)
+
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => {
+      if (!remove.isPending) {
+        setOpen(next)
+        if (!next) remove.reset()
+      }
+    }}>
+      <AlertDialogTrigger className={buttonClass('danger')} disabled={disabled}>
+        {t('Delete guide')}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('Delete this guide?')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t('The guide will disappear from the catalog and dashboard. Readers can still open their saved checklists.')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {remove.isError && <GuideLoadError message={errorMessage(remove.error)} />}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={remove.isPending}>{t('Cancel')}</AlertDialogCancel>
+          <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(undefined, {
+            onSuccess: () => navigate('/admin/grow-guides', { replace: true }),
+          })}>{t('Delete guide')}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 function Editor({ guide }: { guide?: StaffGuide }) {
   const t = useT('bn')
   const navigate = useNavigate()
@@ -77,6 +116,7 @@ function Editor({ guide }: { guide?: StaffGuide }) {
   const [safetyAction, setSafetyAction] = useState<'unpublish' | number>()
   const [message, setMessage] = useState('')
   const fields = draft.fields
+  const publishedRevisionId = guide?.publishedRevisionId
 
   function edit(next: GuideDraft) {
     setDraft(next)
@@ -124,10 +164,15 @@ function Editor({ guide }: { guide?: StaffGuide }) {
       {guide && (
         <div className="space-y-2 rounded-xl border border-border p-4">
           <p>{guide.publishedRevisionId ? t('Published') : t('Unpublished')}{guide.draft && ` · ${t('Draft')}`}</p>
-          {guide.publishedRevisionId && <div className="flex flex-wrap gap-2">
-            <ButtonLink to={`/guides/${guide.slug}`} variant="secondary">{t('Open public guide')}</ButtonLink>
-            <Button variant="secondary" disabled={action.isPending} onClick={() => setSafetyAction('unpublish')}>{t('Unpublish')}</Button>
-          </div>}
+          <div className="flex flex-wrap gap-2">
+            {publishedRevisionId != null && <>
+              <ButtonLink to={`/guides/${guide.slug}`} variant="secondary">{t('Open public guide')}</ButtonLink>
+              {!guide.draft && <Button variant="secondary" disabled={load.isPending || dirty || action.isPending}
+                onClick={() => load.mutate(publishedRevisionId, { onSuccess: edit })}>{t('Edit published guide')}</Button>}
+              <Button variant="secondary" disabled={action.isPending} onClick={() => setSafetyAction('unpublish')}>{t('Unpublish')}</Button>
+            </>}
+            <DeleteGuide id={String(guide.id)} disabled={action.isPending} />
+          </div>
           {guide.revisions.length > 0 && (
             <details>
               <summary className="min-h-11 cursor-pointer py-2 font-medium">{t('Revision history')}</summary>

@@ -2183,7 +2183,8 @@ export interface paths {
         get: operations["getStaffGrowGuide"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete a guide from the dashboard and public catalog */
+        delete: operations["deleteGrowGuide"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3433,7 +3434,11 @@ export interface components {
         };
         GuideDraft: {
             fields: components["schemas"]["GuideFields"];
-            steps: components["schemas"]["StepInput"][];
+            steps: components["schemas"]["GuideDraftStep"][];
+        };
+        GuideDraftStep: {
+            title: string;
+            body: string;
         };
         SaveGrowGuideDraftRequest: {
             fields: components["schemas"]["GuideFields"];
@@ -14820,6 +14825,73 @@ export interface operations {
                     "*/*": components["schemas"]["StaffGuide"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HttpResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HttpResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DefaultErrorResponse"];
+                };
+            };
+            /** @description Resource Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DefaultErrorResponse"];
+                };
+            };
+            /** @description Server Failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DefaultErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DefaultErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteGrowGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             /** @description Bad Request */
             400: {
                 headers: {

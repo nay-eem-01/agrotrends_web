@@ -172,6 +172,19 @@ export function useGuideEditorialAction(id: string) {
   })
 }
 
+export function useDeleteGrowGuide(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<null>(`${editor}/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      for (const key of ['staff-grow-guides', 'grow-guides', 'grow-guide', 'grow-guide-groups', 'guest-guide-availability']) {
+        void client.invalidateQueries({ queryKey: [key] })
+      }
+      client.removeQueries({ queryKey: ['staff-grow-guide', id] })
+    },
+  })
+}
+
 export function useLoadEditorRevision(id: string) {
   return useMutation({
     mutationFn: (revisionId: number) => api<GuideDraft>(`${editor}/${id}/revisions/${revisionId}`),

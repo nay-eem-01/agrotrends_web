@@ -5,6 +5,12 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-08 · Delete a grow guide
+
+- Staff can delete a guide from its editor after confirming. It disappears from the dashboard and public catalog. Readers can still use their saved checklists.
+
+---
+
 ## 2026-12-05 — Protect staff guide edits
 
 - Staff draft saves include the version loaded by the editor. The backend rejects a stale save and asks the editor to reload and try again.

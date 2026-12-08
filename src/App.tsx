@@ -49,6 +49,12 @@ const UnsubscribedPage = page(() => import('./features/settings/UnsubscribedPage
 const TermsPage = page(() => import('./features/site/TermsPage'), 'TermsPage')
 const EditorPage = page(() => import('./features/editor/EditorPage'), 'EditorPage')
 
+const AdminGrowGuidesPage = page(() => import('./features/guides/AdminGrowGuidesPage'), 'AdminGrowGuidesPage')
+const GrowGuidesPage = page(() => import('./features/guides/GrowGuidesPage'), 'GrowGuidesPage')
+const GrowGuidePage = page(() => import('./features/guides/GrowGuidePage'), 'GrowGuidePage')
+const GrowPlansPage = page(() => import('./features/guides/GrowPlansPage'), 'GrowPlansPage')
+const GrowPlanPage = page(() => import('./features/guides/GrowPlansPage'), 'GrowPlanPage')
+
 export default function App() {
   return (
     <Routes>
@@ -81,6 +87,12 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/admin/grow-guides" element={<AdminGrowGuidesPage />} />
+        <Route path="/admin/grow-guides/:id" element={<AdminGrowGuidesPage />} />
+        <Route path="/guides" element={<GrowGuidesPage />} />
+        <Route path="/guides/:slug" element={<GrowGuidePage />} />
+        <Route path="/me/plans" element={<GrowPlansPage />} />
+        <Route path="/me/plans/:id" element={<GrowPlanPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/write" element={<EditorPage />} />
           <Route path="/write/:blogId" element={<EditorPage />} />

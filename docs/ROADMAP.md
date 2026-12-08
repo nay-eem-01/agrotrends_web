@@ -9,7 +9,20 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 135 of 137 steps done
+**Progress:** 136 of 138 steps done
+
+---
+
+## Grow Guides
+
+- [x] Send the editor’s draft version when saving to protect simultaneous edits.
+
+| Step | Status |
+|---|---|
+| Extend the catalog, guest checklists and staff publishing for Phase 1 | Implemented on the feature branch |
+| Add the guide directory and reusable slug-based detail | Implemented |
+| Add My Plans and individual checklists | Implemented |
+| Delete guides from the staff dashboard | Implemented |
 
 ---
 

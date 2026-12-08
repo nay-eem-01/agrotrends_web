@@ -7,7 +7,7 @@ import { useQuestions } from '../../api/questions'
 import { usePublicStats } from '../../api/stats'
 import { seasonCalendar, SEASON_LABELS, type Season } from '../../lib/agri'
 import { formatNumber, useT } from '../../lib/i18n'
-import { Button } from '../../ui/Button'
+import { Button, ButtonLink } from '../../ui/Button'
 import { ADVISOR_EXAMPLES } from '../ai/examples'
 import { useSession } from '../auth/session'
 import { FeedHighlight } from './FeedHighlight'
@@ -76,6 +76,9 @@ function Hero() {
               {t('{n} verified experts check the answers', { n: formatNumber(experts) })}
             </p>
           )}
+          <ButtonLink to="/guides" variant="secondary" className="mt-5">
+            <Plant size={18} aria-hidden="true" />{t('Grow guides')}
+          </ButtonLink>
           <MobileDiscoverPreview />
         </div>
         <AskPanel />

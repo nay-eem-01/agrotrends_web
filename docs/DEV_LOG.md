@@ -5,6 +5,23 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-09 · Grow Guide filter controls
+
+**Done**
+
+- The catalog uses the same selects as the farming filters for guide group and suitable spaces.
+- Clear search is an in-field control that keeps the selected filters. An empty list offers a quiet reset action when filters are active.
+
+**Decisions**
+
+- Kept Search as the primary action and used the existing picker and focus styles.
+
+**Verification**
+
+- Checked selecting a filter, clearing the search and returning with browser Back in Chrome at phone, tablet and desktop widths and in Firefox at phone and tablet widths.
+
+---
+
 ## 2026-12-09 · Staff sign-in on a dashboard page
 
 **Done**
@@ -213,7 +230,7 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Where we are
 
-- The frontend audit is on `fix/frontend-usability`, followed by `fix/admin-reads-after-sign-in`. Both are based on `feat/frontend-quality-base`.
+- The frontend audit is on `fix/frontend-usability`, followed by `fix/admin-reads-after-sign-in` and `fix/grow-guide-filter-controls`. The stack starts at `feat/frontend-quality-base`.
 
 - Lightsail/Nginx/HTTPS and live API health verified by Nayeem. Staging automation is prepared locally; see the
   2026-11-17 entry and docs/DEPLOY.md. Older Azure/Caddy host instructions are superseded.
@@ -267,7 +284,7 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Next up
 
-- Merge the usability and staff sign-in steps into the phase base in that order, then merge the phase base into `development`.
+- Merge the usability, staff sign-in and Grow Guide filter steps into the phase base in that order, then merge the base into `development`.
 
 - Configure staging Environments/deploy key/VM prerequisites, land the deployment step through its feature base
   and development, then promote to staging and verify both automated releases.

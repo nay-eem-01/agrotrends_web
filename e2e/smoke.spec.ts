@@ -96,8 +96,30 @@ test('a shared grow guide filter applies while the group options are unavailable
   const firstCatalogRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/grow-guides')
   await page.goto('/guides?kind=PLANT&group=FRUIT')
   expect(new URL((await firstCatalogRequest).url()).searchParams.get('group')).toBe('FRUIT')
-  await expect(page.getByLabel('Guide group')).toHaveValue('FRUIT')
+  await expect(page.getByRole('combobox', { name: 'Guide group' })).toContainText('Fruits')
   await expect(page.getByRole('alert')).toContainText('Could not load guide groups.')
+})
+
+test('grow guide filters use the shared picker and clearing search keeps the selected filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.addInitScript(() => localStorage.setItem('agrotrends.lang', 'en'))
+  await page.goto('/guides?kind=PLANT&group=FRUIT&q=guava')
+
+  const spaces = page.getByRole('combobox', { name: 'Suitable spaces' })
+  await spaces.press('Enter')
+  await page.getByRole('option', { name: 'Balcony', exact: true }).click()
+  await expect(spaces).toContainText('Balcony')
+
+  await page.getByRole('button', { name: 'Clear search' }).press('Enter')
+  const field = page.getByRole('searchbox', { name: 'Search grow guides' })
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Guide group' })).toContainText('Fruits')
+  await expect(spaces).toContainText('Balcony')
+  await expect(page).toHaveURL(/\/guides\?kind=PLANT&group=FRUIT&setup=BALCONY$/)
+
+  await page.goBack()
+  await expect(field).toHaveValue('guava')
 })
 
 test('the interface switches to Bengali and back', async ({ page }) => {

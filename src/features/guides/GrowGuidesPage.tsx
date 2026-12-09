@@ -1,9 +1,11 @@
-import { ArrowUpRight, FirstAidKit, PottedPlant, Sun } from '@phosphor-icons/react'
+import { ArrowUpRight, FirstAidKit, PottedPlant, Sun, X } from '@phosphor-icons/react'
+import { useEffect, useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useGrowGuideGroups, useGrowGuides, type GuideGroup, type GuideKind, type GuideSetup } from '../../api/growGuides'
 import { useLang, useT } from '../../lib/i18n'
 import { Button, ButtonLink } from '../../ui/Button'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
+import { Select } from '../farming/FarmingFields'
 import { GuideLoadError } from './GuideContent'
 import { groupLabels, groupsByKind, guideHtmlLang, kindLabels, setupLabels } from './guideLabels'
 
@@ -17,6 +19,8 @@ export function GrowGuidesPage() {
   const t = useT('bn')
   const interfaceLang = useLang('bn')
   const [params, setParams] = useSearchParams()
+  const searchId = useId()
+  const searchInput = useRef<HTMLInputElement>(null)
   const kind = entries.find((entry) => entry.kind === params.get('kind'))?.kind
   const groups = useGrowGuideGroups()
   const group = (kind ? groupsByKind[kind] : Object.keys(groupLabels) as GuideGroup[]).find((value) => value === params.get('group'))
@@ -26,6 +30,10 @@ export function GrowGuidesPage() {
   const search = params.get('q')?.trim().slice(0, 120)
   const query = useGrowGuides({ kind, group, setup, q: search })
   const guides = query.data?.pages.flatMap(({ content }) => content) ?? []
+
+  useEffect(() => {
+    if (searchInput.current) searchInput.current.value = search ?? ''
+  }, [search])
 
   function select(next: { kind?: GuideKind; group?: GuideGroup; setup?: GuideSetup; q?: string }) {
     setParams(Object.fromEntries(Object.entries(next).filter(([, value]) => value != null && value !== '')))
@@ -54,39 +62,40 @@ export function GrowGuidesPage() {
       </fieldset>
 
       <search>
-        <form key={search ?? ''} className="mt-5 flex flex-wrap items-end gap-2"
+        <form className="mt-5"
           onSubmit={(event) => {
             event.preventDefault()
             const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
             select({ kind, group, setup, q })
           }}>
-          <label className="min-w-0 flex-1 basis-36 text-sm font-medium">
-            {t('Search grow guides')}
-            <input type="search" name="q" maxLength={120} defaultValue={search}
-              className="mt-1 block min-h-11 w-full rounded-full border border-input bg-background px-3 text-base" />
-          </label>
-          <Button type="submit">{t('Search')}</Button>
-          {search && <Button variant="secondary" onClick={() => select({ kind, group, setup })}>{t('Clear search')}</Button>}
+          <label htmlFor={searchId} className="block text-sm font-medium">{t('Search grow guides')}</label>
+          <div className="mt-1 flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <input ref={searchInput} id={searchId} type="search" name="q" maxLength={120} defaultValue={search}
+                className="block min-h-11 w-full rounded-full border border-input bg-background ps-3 pe-11 text-base [&::-webkit-search-cancel-button]:hidden" />
+              {search && (
+                <button type="button" aria-label={t('Clear search')} title={t('Clear search')}
+                  className="absolute inset-y-0 end-0 grid w-11 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    select({ kind, group, setup })
+                    searchInput.current?.focus()
+                  }}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <Button type="submit">{t('Search')}</Button>
+          </div>
         </form>
       </search>
 
-      <div className="my-5 flex flex-wrap gap-3">
-        <label className="min-w-0 flex-1 basis-40 text-sm font-medium">
-          {t('Guide group')}
-          <select value={group ?? ''} onChange={(event) => select({ kind, group: event.target.value as GuideGroup, setup, q: search })}
-            className="mt-1 block min-h-11 w-full rounded-full border border-input bg-background px-3 text-base">
-            <option value="">{t('All groups')}</option>
-            {availableGroups.map((value) => <option key={value} value={value}>{t(groupLabels[value])}</option>)}
-          </select>
-        </label>
-        <label className="min-w-0 flex-1 basis-40 text-sm font-medium">
-          {t('Suitable spaces')}
-          <select value={setup ?? ''} onChange={(event) => select({ kind, group, setup: event.target.value as GuideSetup, q: search })}
-            className="mt-1 block min-h-11 w-full rounded-full border border-input bg-background px-3 text-base">
-            <option value="">{t('All spaces')}</option>
-            {(Object.keys(setupLabels) as GuideSetup[]).map((entry) => <option key={entry} value={entry}>{t(setupLabels[entry])}</option>)}
-          </select>
-        </label>
+      <div className="my-5 grid grid-cols-2 gap-3">
+        <Select label={t('Guide group')} value={group ?? ''} placeholder={t('All groups')}
+          options={availableGroups.map((value) => ({ value, label: t(groupLabels[value]) }))}
+          onChange={(value) => select({ kind, group: value as GuideGroup, setup, q: search })} />
+        <Select label={t('Suitable spaces')} value={setup ?? ''} placeholder={t('All spaces')}
+          options={(Object.keys(setupLabels) as GuideSetup[]).map((value) => ({ value, label: t(setupLabels[value]) }))}
+          onChange={(value) => select({ kind, group, setup: value as GuideSetup, q: search })} />
       </div>
 
       {groups.isError && <GuideLoadError message={t('Could not load guide groups.')} retry={groups.refetch} />}
@@ -95,8 +104,8 @@ export function GrowGuidesPage() {
       {query.isSuccess && !guides.length && (
         <div className="rounded-xl bg-surface p-5">
           <output className="block text-muted-foreground">{t('No guides match your search.')}</output>
-          {(kind || group || setup || search) && (
-            <Button variant="secondary" className="mt-3" onClick={() => select({})}>{t('Clear filters')}</Button>
+          {(kind || group || setup) && (
+            <Button variant="quiet" className="mt-2" onClick={() => select({})}>{t('Clear filters')}</Button>
           )}
         </div>
       )}

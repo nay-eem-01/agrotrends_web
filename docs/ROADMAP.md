@@ -9,7 +9,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 138 of 140 steps done
+**Progress:** 139 of 141 steps done
 
 ---
 
@@ -23,6 +23,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Add the guide directory and reusable slug-based detail | Implemented |
 | Add My Plans and individual checklists | Implemented |
 | Delete guides from the staff dashboard | Implemented |
+| Match catalog filters to the shared app selects and move Clear search into the field | Implemented |
 
 ---
 

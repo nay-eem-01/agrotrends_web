@@ -9,7 +9,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 136 of 138 steps done
+**Progress:** 139 of 141 steps done
 
 ---
 
@@ -23,6 +23,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Add the guide directory and reusable slug-based detail | Implemented |
 | Add My Plans and individual checklists | Implemented |
 | Delete guides from the staff dashboard | Implemented |
+| Match catalog filters to the shared app selects and move Clear search into the field | Implemented |
 
 ---
 
@@ -42,6 +43,8 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Mobile account bottom sheet and simpler profile sharing and reputation | Implemented |
 | Automatic pagination on both Discover feeds | Implemented |
 | Use the More actions menu on draft and published rows in Your stories | Implemented |
+| Audit the main journeys across screen sizes and fix navigation, search recovery, guide filters, and mobile layout shift | Implemented |
+| Load protected dashboard data after staff sign-in | Implemented |
 | Verify authenticated flows and image caching after both repos are promoted to staging | Pending live acceptance |
 
 ---

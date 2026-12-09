@@ -23,6 +23,23 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('opening reports while signed out loads the queue after admin sign-in', async () => {
+  const api = mockApi({
+    'POST /api/admin/sign-in': () => envelope(200, { accessToken: 'a1', user: { id: 1, name: 'Admin', roles: ['SUPER_ADMIN'] } }),
+    'GET /api/admin/reports': (_url, init) => new Headers(init?.headers).get('Authorization') === 'Bearer a1'
+      ? envelope(200, page([report(1, { snapshot: 'Hidden question.' })]))
+      : envelope(401, null, 'Authentication required'),
+  })
+  renderWithProviders(<App />, '/admin/reports')
+
+  await userEvent.type(await screen.findByLabelText('Admin e-mail or phone'), 'admin@agrotrends.local')
+  expect(api.mock.calls.some(([url]) => String(url).startsWith('/api/admin/reports'))).toBe(false)
+  await userEvent.type(screen.getByLabelText('Password'), 'secret')
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in as admin' }))
+  const group = await screen.findByRole('article', { name: 'Question 5' })
+  expect(within(group).getByText('Hidden')).toBeVisible()
+})
+
 test('a hidden post shows its snapshot, and one removal covers its reports', async () => {
   let open = [report(1, { snapshot: 'Spray ten times the dose.' }), report(2, { reason: 'HARMFUL_ADVICE', details: 'Burns the crop' })]
   const api = mockApi({

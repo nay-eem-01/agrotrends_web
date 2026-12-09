@@ -18,7 +18,7 @@ import { REPORT_REASONS } from '../../api/reports'
 import { storyDate } from '../../lib/dates'
 import { Button } from '../../ui/Button'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 import { BanControls } from './BanControls'
 
 const TABS: { status: ReportStatus; label: string }[] = [
@@ -43,7 +43,7 @@ export function AdminReportsPage() {
   const t = useT()
   const [params] = useSearchParams()
   const status = TABS.find((tab) => tab.status === params.get('status'))?.status ?? 'OPEN'
-  const reports = useReports(status)
+  const reports = useReports(status, useAdminAccess())
   const list = reports.data?.content ?? []
 
   return (

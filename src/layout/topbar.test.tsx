@@ -62,8 +62,8 @@ test('below 1024px the search icon and Ctrl+K open the search dialog', async () 
   const icon = await screen.findByRole('button', { name: 'Search' })
   expect(icon).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K')
   await userEvent.click(icon)
-  expect(await screen.findByRole('dialog', { name: 'Search AgroTrends' })).toBeInTheDocument()
-  await userEvent.keyboard('{Escape}')
+  const dialog = within(await screen.findByRole('dialog', { name: 'Search AgroTrends' }))
+  await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search AgroTrends' })).not.toBeInTheDocument())
 
   // jsdom lays nothing out, so the bar's field counts as hidden and Ctrl+K falls back to the dialog.

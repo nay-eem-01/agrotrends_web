@@ -59,10 +59,11 @@ export function isWebLink(value: string): boolean {
 export type ApplicationStatus = NonNullable<ExpertApplication['status']>
 
 /** Applications by status, oldest first (staff with EXPERT_REVIEW). */
-export function useExpertApplications(status: ApplicationStatus) {
+export function useExpertApplications(status: ApplicationStatus, enabled: boolean) {
   return useQuery({
     queryKey: ['admin', 'expert-applications', status],
     queryFn: ({ signal }) => api<Page<ExpertApplication>>('/api/admin/expert-applications', { params: { status, pageNo: 0, pageSize: 50 }, signal }),
+    enabled,
     retry: false,
   })
 }

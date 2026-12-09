@@ -19,8 +19,8 @@ export const adminKeys = {
 }
 
 /** The overview counts (users, posts, open queues). Any staff privilege may read them. */
-export function useAdminStats() {
-  return useQuery({ queryKey: adminKeys.stats, queryFn: ({ signal }) => api<AdminStats>('/api/admin/stats', { signal }) })
+export function useAdminStats(enabled: boolean) {
+  return useQuery({ queryKey: adminKeys.stats, queryFn: ({ signal }) => api<AdminStats>('/api/admin/stats', { signal }), enabled })
 }
 
 /** The launch test (PLAN.md's week-8 targets): one row per Monday-to-Sunday week in Dhaka, newest first. Staff. */
@@ -37,18 +37,19 @@ export function useDigestPreview() {
 }
 
 /** Members, newest first: `q` inside the name or e-mail, `banned` true or false (left out for everyone). */
-export function useAdminUsers(q: string, banned?: boolean) {
+export function useAdminUsers(q: string, banned: boolean | undefined, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: adminKeys.users(q, banned),
     queryFn: ({ pageParam, signal }) => api<Page<AdminUser>>('/api/admin/users', { params: { q: q || undefined, banned, pageNo: pageParam, pageSize: 20 }, signal }),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.last ? undefined : last.number + 1),
+    enabled,
   })
 }
 
 /** One member: their counts, open reports about them and active expert topics. */
-export function useAdminUser(userId: number) {
-  return useQuery({ queryKey: adminKeys.user(userId), queryFn: ({ signal }) => api<AdminUserDetail>(`/api/admin/users/${userId}`, { signal }) })
+export function useAdminUser(userId: number, enabled: boolean) {
+  return useQuery({ queryKey: adminKeys.user(userId), queryFn: ({ signal }) => api<AdminUserDetail>(`/api/admin/users/${userId}`, { signal }), enabled })
 }
 
 /** Every role with its privileges (only `ADMIN` ones can be granted, edited or deleted). */

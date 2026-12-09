@@ -19,7 +19,7 @@ import { errorMessage } from '../../api/errors'
 import { FormError, useFormValidation } from '../../ui/FormValidation'
 import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/TextField'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 
 const TYPE_LABEL = { USER: 'Members', ADMIN: 'Admin role', SUPER_ADMIN: 'Super admin' } as const
 
@@ -29,7 +29,7 @@ const TYPE_LABEL = { USER: 'Members', ADMIN: 'Admin role', SUPER_ADMIN: 'Super a
  */
 export function AdminRolesPage() {
   const t = useT()
-  const roles = useRoles()
+  const roles = useRoles(useAdminAccess())
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Role | null>(null)
 

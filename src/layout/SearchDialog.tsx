@@ -1,7 +1,7 @@
-import { MagnifyingGlass } from '@phosphor-icons/react'
+import { MagnifyingGlass, X } from '@phosphor-icons/react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useT } from '../lib/i18n'
 
 /**
@@ -28,7 +28,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       <DialogContent showCloseButton={false} initialFocus={field} className="top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl">
         <DialogTitle className="sr-only">{t('Search AgroTrends')}</DialogTitle>
         <search>
-          <form onSubmit={submit} className="flex h-14 items-center gap-3 border-b border-border px-4">
+          <form onSubmit={submit} className="flex h-14 items-center gap-2 border-b border-border ps-4 pe-1">
             <MagnifyingGlass size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             <input
               type="search"
@@ -38,9 +38,11 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               aria-label={t('Search questions and stories')}
               placeholder={t('Search questions, crops, pests')}
               enterKeyHint="search"
-              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+              className="h-11 min-w-0 flex-1 rounded-md bg-transparent px-1 text-base text-foreground placeholder:text-muted-foreground"
             />
-            <kbd className="hidden rounded-md border border-border px-1.5 py-0.5 font-sans text-xs text-muted-foreground sm:inline">Esc</kbd>
+            <DialogClose aria-label={t('Close')} className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground">
+              <X size={20} aria-hidden="true" />
+            </DialogClose>
           </form>
         </search>
         <DialogDescription className="px-4 py-3 text-sm text-muted-foreground">

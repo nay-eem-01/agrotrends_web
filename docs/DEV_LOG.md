@@ -5,6 +5,36 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-08 · Frontend usability and accessibility audit
+
+**Done**
+
+- Put search in the header on narrow phones and sign-in in the tablet header. The search dialog has a touch-sized close button, the skip link focuses main content below the sticky header, and new pages open at the top.
+- Wrapped long search terms and added a visible submit button. Questions and search can retry after a failed request without losing loaded pages. Story lists also keep their loaded pages if pagination fails.
+- Kept a shared guide filter active when group options are slow or unavailable. Tightened the catalog title and card type, increased control border contrast, and added a way to clear filters from empty results.
+- Moved late-loading Discover previews below the mobile ask form so results arriving in the background do not move the form down.
+
+**Decisions**
+
+- Preserved the existing Paddy Field design. Kept direct story links on the initial rendering path after an experimental route split slowed cold story loads.
+
+**Performance**
+
+- Five interleaved cold runs per build in Chrome at 320px, with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps download. The same disposable API served both builds.
+- Median Discover CLS fell from 0.161 to 0.059. Discover LCP stayed at 2.53 s, direct story LCP stayed at 2.87 s, and the Discover-to-guides tap reached its heading in 324 ms before and 327 ms after.
+
+**Verification**
+
+- Exercised reading, navigation, sign-in, forms, guide checklists and advisor loading and errors in Chrome at 320, 360, 390, 768 and 1440px and in Firefox at 320, 768 and 1440px. The advisor used controlled response fixtures.
+- Axe reported zero WCAG A/AA violations in 33 scans of the sampled pages. The guide catalog passed the three-width visual checks.
+
+**Known limitations**
+
+- Browser tests use emulated devices and a disposable backend. Production AI responses, real e-mail and physical device behavior require separate verification.
+- The entry chunk still exceeds the 120 kB gzip budget in the design guide.
+
+---
+
 ## 2026-12-08 · Delete a grow guide
 
 - Staff can delete a guide from its editor after confirming. It disappears from the dashboard and public catalog. Readers can still use their saved checklists.
@@ -165,6 +195,8 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Where we are
 
+- The frontend usability fixes are on `fix/frontend-usability`, based on `feat/frontend-quality-base`.
+
 - Lightsail/Nginx/HTTPS and live API health verified by Nayeem. Staging automation is prepared locally; see the
   2026-11-17 entry and docs/DEPLOY.md. Older Azure/Caddy host instructions are superseded.
 
@@ -216,6 +248,8 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 - Phase F24, second half, on `feat/audit2-base` (from `development`, after the backend built B1–B12): F24.9 reply counts and API types (`feat/api3-types`) F24.10 advisor allowance (`feat/ai-allowance`) F24.12 For you (`feat/for-you`) F24.13 e-mail settings (`feat/email-settings`) F24.14 launch test (`feat/launch-metrics`) F24.15 impact and citations (`feat/impact`) F24.16 digest preview (`feat/digest-preview`) F24.18 refresh cookie (`feat/refresh-cookie`) F24.8 share card and preview links (`feat/share-card`) F24.6 where you are (`feat/ask-place`) F24.7 one Ask (`feat/one-ask`) done.
 
 ## Next up
+
+- Merge the frontend usability step into its phase base, then merge the phase base into `development`.
 
 - Configure staging Environments/deploy key/VM prerequisites, land the deployment step through its feature base
   and development, then promote to staging and verify both automated releases.

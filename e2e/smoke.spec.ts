@@ -45,6 +45,61 @@ test('a visitor browses questions, search and the advisor', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Sign in to ask' })).toBeVisible()
 })
 
+test.describe('touch search on a narrow phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 690 } })
+
+  test('opens from the header, dismisses by touch, and wraps long search terms', async ({ page }) => {
+    await page.goto('/questions')
+    const search = page.getByRole('button', { name: 'Search', exact: true })
+    await expect(search).toBeInViewport({ ratio: 1 })
+    await search.tap()
+    const dialog = page.getByRole('dialog', { name: 'Search AgroTrends' })
+    await dialog.getByRole('button', { name: 'Close' }).tap()
+    await expect(dialog).toBeHidden()
+    await search.tap()
+    const term = 'seedlings'.repeat(10)
+    const field = dialog.getByRole('searchbox')
+    await field.fill(term)
+    await field.press('Enter')
+
+    const heading = page.getByRole('heading', { level: 1, name: `Results for ${term}` })
+    await expect(heading).toBeVisible()
+    expect(await heading.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(await heading.evaluate((element) => element.clientWidth))
+  })
+})
+
+test('the keyboard skip link focuses the main landmark below the header', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+})
+
+test('switching mobile sections starts the next page at the top', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 690 })
+  await page.goto('/')
+  const sections = page.getByRole('navigation', { name: 'Sections' })
+  const questions = sections.getByRole('link', { name: 'Questions' })
+  await questions.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible()
+  await sections.getByRole('link', { name: 'Discover' }).click()
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await questions.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('a shared grow guide filter applies while the group options are unavailable', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agrotrends.lang', 'en'))
+  await page.route('**/api/grow-guide-groups', (route) => route.abort())
+  const firstCatalogRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/grow-guides')
+  await page.goto('/guides?kind=PLANT&group=FRUIT')
+  expect(new URL((await firstCatalogRequest).url()).searchParams.get('group')).toBe('FRUIT')
+  await expect(page.getByLabel('Guide group')).toHaveValue('FRUIT')
+  await expect(page.getByRole('alert')).toContainText('Could not load guide groups.')
+})
+
 test('the interface switches to Bengali and back', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'বাংলা' }).click()
@@ -70,9 +125,11 @@ test.describe('signed in', () => {
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 
     await page.goto('/me/stories?tab=published')
-    await page.getByRole('button', { name: `Delete ${title}` }).click()
-    await page.getByRole('button', { name: 'Delete story' }).click()
-    await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title, exact: true }) })
+    await row.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await row.getByRole('button', { name: 'Delete story' }).click()
+    await expect(row).toHaveCount(0)
   })
 
   test('a reader asks and deletes a question', async ({ page }) => {

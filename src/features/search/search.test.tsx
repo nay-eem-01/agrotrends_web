@@ -62,7 +62,8 @@ test('searching again from the page updates the URL and results', async () => {
   const field = within(screen.getByRole('main')).getByRole('searchbox', { name: 'Search questions and stories' })
   expect(field).toHaveValue('rice')
   await userEvent.clear(field)
-  await userEvent.type(field, 'jute aphids{Enter}')
+  await userEvent.type(field, 'jute aphids')
+  await userEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'Search' }))
 
   await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/search?q=jute%20aphids&type=stories'))
   await waitFor(() => expect(screen.getByRole('link', { name: 'About jute aphids' })).toBeInTheDocument())
@@ -81,4 +82,40 @@ test('questions come first, found by phrase', async () => {
   expect(screen.getByRole('link', { name: 'Questions', current: 'page' })).toBeInTheDocument()
   const sent = api.mock.calls.map(([url]) => new URL(String(url), 'http://x')).find((url) => url.pathname === '/api/questions/search')!
   expect(sent.searchParams.get('q')).toBe('"yellow seedlings"')
+})
+
+test('a failed question search can be retried without re-entering the term', async () => {
+  let failed = true
+  mockApi({
+    'GET /api/questions/search': () => failed ? envelope(503, null, 'Search is unavailable') : envelope(200, page([])),
+    'GET /api/tags': () => envelope(200, []),
+  })
+  renderWithProviders(<App />, '/search?q=rice')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Search is unavailable')
+  failed = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { name: 'No questions match “rice”' })).toBeInTheDocument()
+})
+
+test('a failed next page keeps the questions already read and retries only the next page', async () => {
+  let failed = true
+  const first = { questionId: 1, title: 'Growing rice in pots' }
+  const second = { questionId: 2, title: 'Watering rice seedlings' }
+  const api = mockApi({
+    'GET /api/questions/search': (url) => url.searchParams.get('pageNo') === '0'
+      ? envelope(200, page([first], 0, false))
+      : failed ? envelope(503, null) : envelope(200, page([second], 1)),
+    'GET /api/tags': () => envelope(200, []),
+  })
+  renderWithProviders(<App />, '/search?q=rice')
+
+  const link = await screen.findByRole('link', { name: first.title })
+  await userEvent.click(screen.getByRole('button', { name: 'Show more questions' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load more questions.")
+  expect(link).toBeVisible()
+  failed = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('link', { name: second.title })).toBeVisible()
+  expect(api.mock.calls.filter(([url]) => String(url).includes('/api/questions/search') && String(url).includes('pageNo=0'))).toHaveLength(1)
 })

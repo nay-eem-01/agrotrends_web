@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Suspense, useLayoutEffect, useRef } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { cn } from 'cn'
 import { Toaster } from '@/components/ui/sonner'
 import { ConfirmEmailHost, EmailBanner } from '../features/auth/confirmEmail'
@@ -22,11 +22,20 @@ const NO_FOOTER = [...COMPOSING, /^\/advisor$/]
 export const isComposing = (path: string) => COMPOSING.some((pattern) => pattern.test(path))
 
 export function AppLayout() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+  const navigation = useNavigationType()
+  const previousPath = useRef(pathname)
   const focused = FOCUSED.includes(pathname)
   const composing = isComposing(pathname)
   const footer = !NO_FOOTER.some((pattern) => pattern.test(pathname))
   useLinkPrefetch()
+  useLayoutEffect(() => {
+    // Keep in-page filters, anchors, and the browser's back/forward scroll restoration.
+    const scroller = document.scrollingElement
+    if (scroller && pathname !== previousPath.current && !hash && navigation !== 'POP') scroller.scrollTop = 0
+    previousPath.current = pathname
+  }, [pathname, hash, navigation])
+
   return (
     <AppBackProvider>
       <SidebarProvider>
@@ -41,7 +50,7 @@ export function AppLayout() {
           <div className="flex flex-1">
             {!focused && <AppSidebar />}
             <div className="flex min-w-0 flex-1 flex-col">
-              <main id="main" className={cn('flex-1', footer && 'pb-16')}>
+              <main id="main" tabIndex={-1} className={cn('flex-1 scroll-mt-16', footer && 'pb-16')}>
                 <Suspense fallback={<RouteSkeleton />}>
                   <Outlet />
                 </Suspense>

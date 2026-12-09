@@ -82,7 +82,9 @@ test('the asker asks; the answerer answers; the asker is notified', async ({ bro
   await a.page.getByLabel('Details').fill('BRRI dhan29, 30 days old, after a cold week. Asked by the smoke test.')
   const topic = a.page.getByRole('group', { name: 'Topic', exact: true })
   await topic.locator('label').filter({ has: a.page.locator('input[type=radio]') }).first().click()
-  await a.page.getByLabel('Tags').fill('smoke{Enter}')
+  const tags = a.page.getByRole('textbox', { name: 'Tags (optional)', exact: true })
+  await tags.fill('smoke')
+  await tags.press('Enter')
   await a.page.getByRole('button', { name: 'Post question' }).click()
   await expect(a.page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   questionPath = new URL(a.page.url()).pathname
@@ -124,7 +126,8 @@ test('three different people reporting the question hide it', async ({ browser }
     const reporter = { name: `Smoke Reporter ${i}`, email: `smoke-reporter-${i}-${run}@example.com` }
     await signUpAndConfirm(page, reporter)
     await page.goto(questionPath)
-    await page.getByRole('button', { name: 'Report' }).first().click()
+    await page.getByRole('main').getByRole('button', { name: 'More actions' }).first().click()
+    await page.getByRole('menuitem', { name: 'Report', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Report this question' })
     await dialog.getByRole('radio', { name: /Spam/ }).check()
     await dialog.getByRole('button', { name: 'Send report' }).click()

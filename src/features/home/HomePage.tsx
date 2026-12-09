@@ -79,9 +79,9 @@ function Hero() {
           <ButtonLink to="/guides" variant="secondary" className="mt-5">
             <Plant size={18} aria-hidden="true" />{t('Grow guides')}
           </ButtonLink>
-          <MobileDiscoverPreview />
         </div>
         <AskPanel />
+        <MobileDiscoverPreview />
       </div>
     </section>
   )
@@ -94,7 +94,7 @@ function MobileDiscoverPreview() {
   if (!question && !story) return null
 
   return (
-    <section aria-label={t('More to read')} className="mt-5 grid gap-2 lg:hidden">
+    <section aria-label={t('More to read')} className="grid gap-2 lg:hidden">
       {question?.title && question.questionId && (
         <FeedHighlight label={t('Latest question')} title={question.title} to={`/questions/${question.questionId}`} />
       )}

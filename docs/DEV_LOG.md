@@ -5,6 +5,24 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-09 · Staff sign-in on a dashboard page
+
+**Done**
+
+- Overview, users, member details, roles, expert applications and reports wait for a staff session before requesting protected data. Starting at a dashboard URL now loads that page after sign-in.
+
+**Decisions**
+
+- Used the dashboard's existing staff check to enable queries. The server still checks permissions for each request.
+
+**Verification**
+
+- Signed in from the affected dashboard URLs at 320, 768 and 1440px. Each protected request waited for the session and returned successfully.
+- Dismissed reports on a hidden question from a tablet-sized browser and opened the restored question in a signed-out tab.
+- Lint and the production build passed, along with 406 Vitest tests and all 26 Playwright cases across the full run and targeted reruns.
+
+---
+
 ## 2026-12-08 · Frontend usability and accessibility audit
 
 **Done**
@@ -195,7 +213,7 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Where we are
 
-- The frontend usability fixes are on `fix/frontend-usability`, based on `feat/frontend-quality-base`.
+- The frontend audit is on `fix/frontend-usability`, followed by `fix/admin-reads-after-sign-in`. Both are based on `feat/frontend-quality-base`.
 
 - Lightsail/Nginx/HTTPS and live API health verified by Nayeem. Staging automation is prepared locally; see the
   2026-11-17 entry and docs/DEPLOY.md. Older Azure/Caddy host instructions are superseded.
@@ -249,7 +267,7 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Next up
 
-- Merge the frontend usability step into its phase base, then merge the phase base into `development`.
+- Merge the usability and staff sign-in steps into the phase base in that order, then merge the phase base into `development`.
 
 - Configure staging Environments/deploy key/VM prerequisites, land the deployment step through its feature base
   and development, then promote to staging and verify both automated releases.

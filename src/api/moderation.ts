@@ -8,10 +8,11 @@ export type ReportStatus = NonNullable<Report['status']>
 export const moderationKeys = { reports: (status: ReportStatus) => ['admin', 'reports', status] as const }
 
 /** Reports by status, oldest first (staff with CONTENT_MODERATE). */
-export function useReports(status: ReportStatus) {
+export function useReports(status: ReportStatus, enabled: boolean) {
   return useQuery({
     queryKey: moderationKeys.reports(status),
     queryFn: ({ signal }) => api<Page<Report>>('/api/admin/reports', { params: { status, pageNo: 0, pageSize: 100 }, signal }),
+    enabled,
     retry: false,
   })
 }

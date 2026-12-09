@@ -10,7 +10,7 @@ import { errorMessage } from '../../api/errors'
 import { storyDate } from '../../lib/dates'
 import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 
 const TABS = [
   { label: 'All', banned: undefined },
@@ -25,7 +25,7 @@ export function AdminUsersPage() {
   const q = (params.get('q') ?? '').trim()
   const bannedParam = params.get('banned')
   const banned = bannedParam === 'true' ? true : bannedParam === 'false' ? false : undefined
-  const users = useAdminUsers(q, banned)
+  const users = useAdminUsers(q, banned, useAdminAccess())
   const list = users.data?.pages.flatMap((page) => page.content) ?? []
 
   const tabLink = (value?: string) => {

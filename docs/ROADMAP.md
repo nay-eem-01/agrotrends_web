@@ -9,7 +9,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 137 of 139 steps done
+**Progress:** 138 of 140 steps done
 
 ---
 
@@ -43,6 +43,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Automatic pagination on both Discover feeds | Implemented |
 | Use the More actions menu on draft and published rows in Your stories | Implemented |
 | Audit the main journeys across screen sizes and fix navigation, search recovery, guide filters, and mobile layout shift | Implemented |
+| Load protected dashboard data after staff sign-in | Implemented |
 | Verify authenticated flows and image caching after both repos are promoted to staging | Pending live acceptance |
 
 ---

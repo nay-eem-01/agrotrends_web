@@ -5,6 +5,13 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-10 · Bangla guide illustrations
+
+- Added 555 labeled Bangla phase illustrations for 100 Grow Guides. The existing guide and staff preview components load them through each phase's image, alt text, and caption fields.
+- Verified that every illustration in the draft library loads and compared staff previews at phone, tablet and desktop widths. The production build passed.
+
+---
+
 ## 2026-12-09 · Ask from a guide step
 
 **Done**

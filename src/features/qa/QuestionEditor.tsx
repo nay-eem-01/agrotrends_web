@@ -15,6 +15,7 @@ interface QuestionEditorProps {
   html: string
   titleError?: string
   detailsError?: string
+  detailsHint?: string
   onTitleChange: (title: string) => void
   onHtmlChange: (html: string) => void
 }
@@ -23,7 +24,7 @@ interface QuestionEditorProps {
  * The question as a page, not a box: a one-line title, a soft toolbar that stays in reach while writing, and the
  * details as rich text. Photos are their own labelled field under it (PhotoPicker), so phones don't hide them in an icon.
  */
-export function QuestionEditor({ titleId, detailsId, title, html, titleError, detailsError, onTitleChange, onHtmlChange }: QuestionEditorProps) {
+export function QuestionEditor({ titleId, detailsId, title, html, titleError, detailsError, detailsHint, onTitleChange, onHtmlChange }: QuestionEditorProps) {
   const t = useT()
   const editor = useEditor({
     extensions: [
@@ -40,7 +41,7 @@ export function QuestionEditor({ titleId, detailsId, title, html, titleError, de
   useEffect(() => {
     editor?.setOptions({ editorProps: { attributes: attributes() } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, detailsId, detailsError])
+  }, [editor, detailsId, detailsError, detailsHint])
 
   function attributes(): Record<string, string> {
     return {
@@ -49,7 +50,8 @@ export function QuestionEditor({ titleId, detailsId, title, html, titleError, de
       'aria-label': t('Details'),
       role: 'textbox',
       'aria-multiline': 'true',
-      ...(detailsError ? { 'aria-invalid': 'true', 'aria-describedby': `${detailsId}-error` } : {}),
+      ...(detailsError ? { 'aria-invalid': 'true' } : {}),
+      'aria-describedby': [detailsHint && `${detailsId}-hint`, detailsError && `${detailsId}-error`].filter(Boolean).join(' '),
     }
   }
 
@@ -67,7 +69,7 @@ export function QuestionEditor({ titleId, detailsId, title, html, titleError, de
         onChange={(event) => onTitleChange(event.target.value.replace(/\n/g, ' '))}
         onKeyDown={(event) => {
           // Enter moves on to the details instead of breaking the title.
-          if (event.key === 'Enter') {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault()
             editor?.commands.focus('start')
           }
@@ -79,6 +81,7 @@ export function QuestionEditor({ titleId, detailsId, title, html, titleError, de
           <Message inputId={titleId} error={titleError} />
         </div>
       )}
+      {detailsHint && <p id={`${detailsId}-hint`} className="mb-3 text-sm text-muted-foreground">{detailsHint}</p>}
       {editor && <Toolbar editor={editor} />}
       <EditorContent editor={editor} />
       {detailsError && (

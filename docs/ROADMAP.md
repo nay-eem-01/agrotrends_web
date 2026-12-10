@@ -9,7 +9,7 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 139 of 141 steps done
+**Progress:** 140 of 143 steps done
 
 ---
 
@@ -19,6 +19,9 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 | Step | Status |
 |---|---|
+| Open the regular question form from a guide step and preserve the draft and published source | ✅ |
+| Add illustrations for 100 additional Bangla guides | Illustrated drafts ready for review |
+| Review the Bangla winter container tomato pilot in the staff editor | Reviewed · publication pending |
 | Extend the catalog, guest checklists and staff publishing for Phase 1 | Implemented on the feature branch |
 | Add the guide directory and reusable slug-based detail | Implemented |
 | Add My Plans and individual checklists | Implemented |

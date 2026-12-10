@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, errorMessage } from '../../api/errors'
 import { useGrowGuide, useSaveGrowPlan, type GuideDetail } from '../../api/growGuides'
+import { guideStepPath } from '../../lib/guideQuestion'
 import { useLang, useT } from '../../lib/i18n'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
-import { Button } from '../../ui/Button'
+import { Button, ButtonLink } from '../../ui/Button'
 import { TextField } from '../../ui/TextField'
 import { useSession } from '../auth/session'
 import { GuideBack, GuideContent, GuideLoadError } from './GuideContent'
@@ -14,7 +15,10 @@ export function GrowGuidePage() {
   const t = useT('bn')
   const interfaceLang = useLang('bn')
   const { slug = '' } = useParams()
-  const query = useGrowGuide(slug)
+  const [params] = useSearchParams()
+  const requestedStep = Number(params.get('stepId'))
+  const stepId = Number.isSafeInteger(requestedStep) && requestedStep > 0 ? requestedStep : undefined
+  const query = useGrowGuide(slug, stepId)
   const guide = query.data
   return (
     <div lang={interfaceLang} className="mx-auto max-w-3xl px-4 pt-7 sm:px-8 sm:pt-10">
@@ -26,12 +30,19 @@ export function GrowGuidePage() {
       {guide && query.isFetchedAfterMount && !query.isError && (
         <>
           <title>{`${guide.content.title} – AgroTrends`}</title>
-          <GuideContent content={guide.content} steps={guide.steps}
-            action={<UseGuide key={guide.revisionId} guide={guide} />} />
+          <GuideContent content={guide.content} steps={guide.steps} slug={slug}
+            action={guide.steps.some(({ id }) => id === stepId) ? (
+              <LinkToCurrentGuide slug={slug} />
+            ) : <UseGuide key={guide.revisionId} guide={guide} />} />
         </>
       )}
     </div>
   )
+}
+
+function LinkToCurrentGuide({ slug }: { slug: string }) {
+  const t = useT('bn')
+  return <ButtonLink to={guideStepPath(slug)} variant="secondary" className="mt-4">{t('Open current guide')}</ButtonLink>
 }
 
 function UseGuide({ guide }: { guide: GuideDetail }) {

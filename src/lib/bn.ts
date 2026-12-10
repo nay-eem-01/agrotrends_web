@@ -3,6 +3,21 @@
  * Missing keys fall back to English (see `translate`).
  */
 export const BN: Record<string, string> = {
+  'Ask the community': 'কমিউনিটিকে জিজ্ঞেস করুন',
+  'Growing steps': 'চাষের ধাপ',
+  'Step image and community prompts': 'ধাপের ছবি ও কমিউনিটির প্রশ্নের খসড়া',
+  'Step image URL': 'ধাপের ছবির লিংক',
+  'Step image alternative text': 'ছবির বিকল্প বর্ণনা',
+  'Step image caption': 'ছবির ক্যাপশন',
+  'Step image credit': 'ছবির কৃতিত্ব',
+  'Step image credit URL': 'ছবির মূল উৎসের লিংক',
+  'Suggested question title': 'প্রশ্নের প্রস্তাবিত শিরোনাম',
+  'Question prompts, one per line': 'সহায়ক প্রশ্ন, প্রতি লাইনে একটি',
+  'Guide step': 'গাইডের ধাপ',
+  'Open current guide': 'বর্তমান গাইড খুলুন',
+  'Return to your question': 'আপনার প্রশ্নে ফিরুন',
+  'This guide step is no longer available.': 'গাইডের এই ধাপটি এখন পাওয়া যাচ্ছে না।',
+  'Use these prompts to describe what happened. You can edit or replace them.': 'এই প্রশ্নগুলোর সাহায্যে কী ঘটেছে লিখুন। চাইলে লেখাটি বদলে নিতে পারেন।',
   'Saved in this browser.': 'এই ব্রাউজারে সংরক্ষিত আছে।',
   "Add step": "ধাপ যোগ করুন",
   "Add to My plans": "আমার পরিকল্পনায় যোগ করুন",

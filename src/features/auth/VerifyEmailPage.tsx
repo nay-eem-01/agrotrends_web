@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMe, useResendVerification, verifyEmail } from '../../api/auth'
 import { ApiError, errorMessage } from '../../api/errors'
+import { guideQuestionAfterVerification } from '../../lib/guideQuestion'
 import { isEmail } from '../../lib/auth'
 import { useT } from '../../lib/i18n'
 import { Button, ButtonLink } from '../../ui/Button'
@@ -51,14 +52,16 @@ export function VerifyEmailPage() {
     )
   }
 
-  if (!verify.isSuccess) {
+  if (!verify.isSuccess || status === 'restoring') {
     return <AuthSkeleton label={t('Confirming your e-mail')} fields={0} />
   }
 
+  const draftPath = guideQuestionAfterVerification(user?.id)
   return (
     <AuthPage title={t('E-mail confirmed')} intro={t('You can now ask, answer, vote and publish.')}>
       <CheckCircle size={40} weight="fill" aria-hidden="true" className="mb-6 text-primary" />
-      <ButtonLink to={status === 'signed-in' ? '/questions' : '/sign-in'}>{status === 'signed-in' ? t('Go to questions') : t('Sign in')}</ButtonLink>
+      {draftPath ? <ButtonLink to={draftPath}>{t('Return to your question')}</ButtonLink>
+        : <ButtonLink to={status === 'signed-in' ? '/questions' : '/sign-in'}>{status === 'signed-in' ? t('Go to questions') : t('Sign in')}</ButtonLink>}
     </AuthPage>
   )
 }

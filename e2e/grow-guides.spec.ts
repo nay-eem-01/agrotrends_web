@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 const staff = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD }
@@ -63,6 +64,94 @@ test.describe('Grow Guides Phase 1 on a disposable database', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('agrotrends.lang', 'en'))
+  })
+
+  test('asks from an older guest plan and restores its own draft after verification', async ({ page, request }) => {
+    const mailLog = process.env.E2E_MAIL_LOG
+    test.skip(!mailLog, 'Set E2E_MAIL_LOG to verify a disposable reader')
+    const fixture = { ...fixtures[0], slug: `question-source-${run}`, title: `টবে টমেটো · ${run}` }
+    const accessToken = await token(request, staff, true)
+    const headers = { Authorization: `Bearer ${accessToken}` }
+    const id = await seed(request, fixture, accessToken)
+    const latest = async () => (await (await request.get(`/api/grow-guides/${fixture.slug}`)).json()).payload
+    const original = await latest()
+    const stepId = original.steps[0].id as number
+    const guideUrl = `/guides/${fixture.slug}`
+    const askUrl = `/questions/ask?guide=${fixture.slug}&step=${stepId}`
+
+    await page.goto(guideUrl)
+    await page.getByRole('button', { name: 'Use this guide' }).click()
+    await page.getByRole('checkbox', { name: firstStep }).click()
+    await expect(page.getByRole('checkbox', { name: firstStep })).toBeChecked()
+    const planUrl = new URL(page.url()).pathname
+    const edited = await request.put(`/api/admin/grow-guides/${id}/draft`, {
+      headers, data: { fields: original.content, steps: [{ title: 'নতুন ধাপ', body: 'নতুন নির্দেশনা।' }] },
+    })
+    expect(edited.ok()).toBeTruthy()
+    expect((await request.post(`/api/admin/grow-guides/${id}/publish`, {
+      headers, data: { draftVersion: (await edited.json()).payload.draftVersion },
+    })).ok()).toBeTruthy()
+
+    const account = { email: `guided-question-${run}@example.com`, password: 'Paddy2026!' }
+    expect((await request.post('/api/auth/sign-up', { data: { ...account, name: 'Guide Reader' } })).ok()).toBeTruthy()
+    await page.reload()
+    await expect(page.getByRole('checkbox', { name: firstStep })).toBeChecked()
+    const step = page.locator(`#guide-step-${stepId}`)
+    await step.locator('summary').click()
+    await step.getByRole('link', { name: 'Ask the community' }).click()
+    await expect(page).toHaveURL(/\/sign-in\?next=/)
+    await signIn(page, account)
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(askUrl)
+    await expect(page.getByRole('link', { name: new RegExp(firstStep) })).toHaveAttribute('href', `${guideUrl}?stepId=${stepId}#guide-step-${stepId}`)
+    await expect(page.getByLabel('Your question')).toHaveValue(new RegExp(firstStep))
+    await expect(page.getByLabel('Details')).toContainText(firstStep)
+
+    const title = `টবে বসানোর পর পাতা ঝুলছে ${run}`
+    const details = 'গতকাল টবে বসিয়েছি। সকালে নিচের দুটো পাতা ঝুলে ছিল।'
+    await page.getByLabel('Your question').fill(title)
+    await page.getByLabel('Details').fill(details)
+    await page.goto('/questions/ask')
+    await page.getByLabel('Your question').fill('Ordinary local draft')
+    await page.goto(askUrl)
+    await expect(page.getByLabel('Your question')).toHaveValue(title)
+    await expect(page.getByLabel('Details')).toHaveText(details)
+    await page.getByRole('group', { name: 'Topic', exact: true }).locator('label').first().click()
+    await page.getByRole('button', { name: 'Post question' }).click()
+    await expect(page.getByRole('dialog', { name: 'Confirm your e-mail first' })).toBeVisible()
+
+    const verificationToken = () => readFileSync(mailLog!, 'utf8').split('\n').reverse()
+      .find((line) => line.includes(`e-mail confirmation for ${account.email}`))?.match(/token=([\w-]+)/)?.[1]
+    await expect.poll(() => Boolean(verificationToken())).toBeTruthy()
+    const verification = await page.context().newPage()
+    await verification.goto(`/verify-email?token=${verificationToken()}`)
+    await verification.getByRole('link', { name: 'Return to your question' }).click()
+    await expect(verification.getByLabel('Your question')).toHaveValue(title)
+    await expect(verification.getByLabel('Details')).toHaveText(details)
+    await verification.locator('input[type=file]').setInputFiles({
+      name: 'tomato.webp', mimeType: 'image/webp', buffer: readFileSync('public/guide-media/winter-tomato/pot.webp'),
+    })
+    await expect(verification.getByRole('button', { name: 'Remove photo 1' })).toBeVisible()
+    const posting = verification.waitForRequest((call) => call.method() === 'POST' && new URL(call.url()).pathname.endsWith('/questions/create'))
+    await verification.getByRole('button', { name: 'Post question' }).click()
+    const submitted = (await posting).postDataJSON()
+    expect(submitted.guideStepId).toBe(stepId)
+    expect(submitted.imageUrls).toHaveLength(1)
+    expect(Object.keys(submitted).sort()).toEqual(['categoryId', 'content', 'guideStepId', 'imageUrls', 'title'])
+    await expect(verification.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    const threadUrl = new URL(verification.url()).pathname
+    expect(threadUrl).toMatch(/^\/questions\/\d+$/)
+
+    const link = verification.getByRole('link', { name: new RegExp(firstStep) })
+    await expect(link).toHaveAttribute('href', `${guideUrl}?stepId=${stepId}#guide-step-${stepId}`)
+    await link.click()
+    await expect(verification.getByText('পরীক্ষার প্রথম ধাপ।')).toBeVisible()
+    expect((await request.post(`/api/admin/grow-guides/${id}/revisions/${original.revisionId}/withdraw`, { headers })).ok()).toBeTruthy()
+    await verification.goto(threadUrl)
+    await expect(verification.getByRole('link', { name: new RegExp(firstStep) })).toHaveAttribute('href', guideUrl)
+    await verification.goto('/questions/ask')
+    await expect(verification.getByLabel('Your question')).toHaveValue('Ordinary local draft')
+    await page.goto(planUrl)
+    await expect(page.getByText('This guide revision is no longer available.')).toBeVisible()
   })
 
   test('browses all three entry points and finds a Bangla guide with English and Banglish aliases', async ({ page, browser, baseURL }) => {

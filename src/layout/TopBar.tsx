@@ -33,6 +33,7 @@ export function TopBar({ focused = false }: { focused?: boolean }) {
 
   // Ctrl/⌘+K goes to the search from anywhere: the field in the bar when it is shown, the dialog otherwise.
   useEffect(() => {
+    if (focused) return
     function shortcut(event: KeyboardEvent) {
       if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault()
@@ -42,7 +43,7 @@ export function TopBar({ focused = false }: { focused?: boolean }) {
     }
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
-  }, [])
+  }, [focused])
 
   // Focused pages keep the logo, preferences and a way back.
   if (focused)
@@ -86,7 +87,7 @@ export function TopBar({ focused = false }: { focused?: boolean }) {
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
         )}
-        <Logo compactOnMobile={showMobileBack} />
+        <Logo compactOnMobile markOnlyOnNarrow={status === 'signed-in' && showMobileBack} />
         {/* Wide screens: the search is a field in the bar itself; it keeps the words on the results page. */}
         <InlineSearch key={current} initial={current} field={inline} />
         <nav aria-label={t('Main')} className="ml-auto flex items-center gap-0 max-[359px]:[&_button]:w-10 max-[359px]:[&_button]:min-w-10 md:gap-1">
@@ -95,10 +96,7 @@ export function TopBar({ focused = false }: { focused?: boolean }) {
             onClick={() => setSearching(true)}
             aria-label={t('Search')}
             aria-keyshortcuts="Control+K Meta+K"
-            className={cn(
-              'hidden size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:hidden',
-              showMobileBack ? 'min-[440px]:flex' : 'min-[380px]:flex',
-            )}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground lg:hidden"
           >
             <MagnifyingGlass size={22} aria-hidden="true" />
           </button>
@@ -131,7 +129,7 @@ export function TopBar({ focused = false }: { focused?: boolean }) {
           )}
           {status === 'anonymous' && (
             <>
-              <Link to="/sign-in" className="hidden h-11 items-center px-2.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground lg:flex">
+              <Link to="/sign-in" className="hidden h-11 items-center px-2.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground md:flex">
                 {t('Sign in')}
               </Link>
               <ButtonLink to="/sign-up" size="sm" className="ml-1 hidden sm:inline-flex">

@@ -4,22 +4,20 @@ import { useState, type FormEvent } from 'react'
 import { cn } from 'cn'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSearch } from '../../api/blogs'
-import { errorMessage } from '../../api/errors'
 import { useQuestionSearch } from '../../api/questions'
 import { useTags } from '../../api/topics'
 import { Button, ButtonLink } from '../../ui/Button'
-import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { Chip } from '../../ui/Chip'
 import { StoryList } from '../feed/Feed'
-import { QuestionCard } from '../qa/QuestionRow'
+import { QuestionList } from '../qa/QuestionList'
 
-/** `/search?q=`: matching tags, then matching questions or stories. The field is here too, since phones hide the top bar's. */
+/** `/search?q=`: matching tags, then matching questions or stories. The field lets readers refine the search in place. */
 export function SearchPage() {
   const t = useT()
   const [params] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   return (
-    <section className="mx-auto max-w-(--container-feed) px-4 pt-10 pb-20 sm:px-6">
+    <section className="mx-auto max-w-(--container-feed) px-4 pt-6 pb-20 wrap-anywhere sm:px-6 sm:pt-10">
       <title>{q ? `${q} – Search – AgroTrends` : t('Search – AgroTrends')}</title>
       {/* Keyed by q so the field follows searches made from the top bar. */}
       <SearchField key={q} initial={q} />
@@ -43,9 +41,9 @@ function SearchField({ initial }: { initial: string }) {
 
   return (
     <search>
-      <form onSubmit={submit}>
-        <label className="flex h-12 items-center gap-3 rounded-lg border border-input bg-card px-4 text-muted-foreground transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/60 hover:border-subtle">
-          <MagnifyingGlass size={20} aria-hidden="true" />
+      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+        <label className="flex h-12 min-w-0 flex-1 basis-36 items-center gap-2 rounded-full border border-input bg-card px-3 text-muted-foreground transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/60 hover:border-subtle">
+          <MagnifyingGlass size={20} aria-hidden="true" className="shrink-0" />
           <span className="sr-only">{t('Search questions and stories')}</span>
           <input
             type="search"
@@ -56,6 +54,7 @@ function SearchField({ initial }: { initial: string }) {
             className="min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
           />
         </label>
+        <Button type="submit">{t('Search')}</Button>
       </form>
     </search>
   )
@@ -111,43 +110,20 @@ function Results({ q }: { q: string }) {
 function QuestionResults({ q }: { q: string }) {
   const t = useT()
   const questions = useQuestionSearch(q)
-  const list = questions.data?.pages.flatMap((page) => page.content) ?? []
-  if (questions.isPending) {
-    return <RowsSkeleton label={t('Loading questions')} kind="question" />
-  }
-  if (questions.isError) {
-    return (
-      <p role="alert" className="py-16 text-muted-foreground">
-        {errorMessage(questions.error)}
-      </p>
-    )
-  }
-  if (list.length === 0) {
-    return (
-      <div className="py-16 text-center">
-        <h2 className="text-xl">{t('No questions match “{q}”', { q })}</h2>
-        <p className="mt-2 text-muted-foreground">{t('Use "quotes" for a phrase and -word to leave a word out. Or ask it yourself.')}</p>
-        <ButtonLink to="/questions/ask" size="sm" className="mt-6">
-          {t('Ask a question')}
-        </ButtonLink>
-      </div>
-    )
-  }
   return (
-    <>
-      <ul className="mt-2 border-t border-border">
-        {list.map((question) => (
-          <QuestionCard key={question.questionId} question={question} />
-        ))}
-      </ul>
-      {questions.hasNextPage && (
-        <div className="flex justify-center py-8">
-          <Button variant="secondary" size="sm" loading={questions.isFetchingNextPage} onClick={() => void questions.fetchNextPage()}>
-            {t('Show more questions')}
-          </Button>
+    <QuestionList
+      query={questions}
+      className="mt-2"
+      empty={
+        <div className="py-16 text-center">
+          <h2 className="text-xl">{t('No questions match “{q}”', { q })}</h2>
+          <p className="mt-2 text-muted-foreground">{t('Use "quotes" for a phrase and -word to leave a word out. Or ask it yourself.')}</p>
+          <ButtonLink to="/questions/ask" size="sm" className="mt-6">
+            {t('Ask a question')}
+          </ButtonLink>
         </div>
-      )}
-    </>
+      }
+    />
   )
 }
 

@@ -1,5 +1,5 @@
 import { useT } from '../lib/i18n'
-import { ChatCircleText, Compass, List, MagnifyingGlass, Newspaper, NotePencil, Plus, Sparkle, Tag, Users } from '@phosphor-icons/react'
+import { ChatCircleText, ClipboardText, Compass, List, MagnifyingGlass, Newspaper, NotePencil, Plus, PottedPlant, Sparkle, Tag, Users } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { cn } from 'cn'
@@ -40,6 +40,14 @@ export function MobileMenu({ signedIn, anonymous }: { signedIn: boolean; anonymo
           <NavLink to="/stories" onClick={close} className={row}>
             <Newspaper size={20} aria-hidden="true" />
             {t('Stories')}
+          </NavLink>
+          <NavLink to="/guides" onClick={close} className={row}>
+            <PottedPlant size={20} aria-hidden="true" />
+            {t('Grow guides')}
+          </NavLink>
+          <NavLink to="/me/plans" onClick={close} className={row}>
+            <ClipboardText size={20} aria-hidden="true" />
+            {t('My plans')}
           </NavLink>
           <NavLink to="/advisor" onClick={close} className={row}>
             <Sparkle size={20} aria-hidden="true" />

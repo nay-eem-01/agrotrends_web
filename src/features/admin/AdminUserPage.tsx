@@ -12,13 +12,13 @@ import { formatNumber } from '../../lib/i18n'
 import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
 import { Select } from '../farming/FarmingFields'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 import { BanControls } from './BanControls'
 
 /** `/admin/users/:userId`: one member, what they have posted, and what staff can do about the account. */
 export function AdminUserPage() {
   const userId = Number(useParams().userId)
-  const detail = useAdminUser(userId)
+  const detail = useAdminUser(userId, useAdminAccess())
 
   return (
     <AdminPage title={detail.data?.user?.name ?? 'Member'} back={{ to: '/admin/users', label: 'All users' }}>

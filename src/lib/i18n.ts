@@ -6,15 +6,17 @@ export type Lang = 'en' | 'bn'
 const KEY = 'agrotrends.lang'
 const listeners = new Set<() => void>()
 
-function read(): Lang {
+function read(): Lang | undefined {
   try {
-    return localStorage.getItem(KEY) === 'bn' ? 'bn' : 'en'
+    const value = localStorage.getItem(KEY)
+    return value === 'bn' || value === 'en' ? value : undefined
   } catch {
-    return 'en'
+    return undefined
   }
 }
 
-let current: Lang = read()
+let chosen = read()
+let current: Lang = chosen ?? 'en'
 if (typeof document !== 'undefined') document.documentElement.lang = current
 
 export function getLang(): Lang {
@@ -23,6 +25,7 @@ export function getLang(): Lang {
 
 export function setLang(lang: Lang): void {
   current = lang
+  chosen = lang
   try {
     localStorage.setItem(KEY, lang)
   } catch {
@@ -37,8 +40,8 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, getLang, getLang)
+export function useLang(fallback: Lang = 'en'): Lang {
+  return useSyncExternalStore(subscribe, () => chosen ?? fallback, () => fallback)
 }
 
 /**
@@ -50,8 +53,8 @@ export function translate(lang: Lang, text: string, values?: Record<string, stri
   return values ? template.replace(/\{(\w+)\}/g, (_match: string, key: string) => String(values[key] ?? '')) : template
 }
 
-export function useT() {
-  const lang = useLang()
+export function useT(fallback: Lang = 'en') {
+  const lang = useLang(fallback)
   return (text: string, values?: Record<string, string | number>) => translate(lang, text, values)
 }
 

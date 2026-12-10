@@ -58,7 +58,11 @@ test('members without a staff role get no Admin group in the sidebar', async () 
 })
 
 test('a missing privilege shows the backend message', async () => {
-  mockApi({ ...signedInAdmin(), 'GET /api/admin/stats': () => envelope(403, null, 'You do not have permission to do this.') })
+  mockApi({
+    ...signedInAdmin(),
+    'GET /api/admin/stats': () => envelope(403, null, 'You do not have permission to do this.'),
+    'GET /api/admin/launch-metrics': () => envelope(200, []),
+  })
   renderWithProviders(<App />, '/admin')
   expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission to do this.')
 })

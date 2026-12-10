@@ -5,6 +5,122 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-10 · Bangla guide illustrations
+
+- Added 555 labeled Bangla phase illustrations for 100 Grow Guides. The existing guide and staff preview components load them through each phase's image, alt text, and caption fields.
+- Verified that every illustration in the draft library loads and compared staff previews at phone, tablet and desktop widths. The production build passed.
+
+---
+
+## 2026-12-09 · Ask from a guide step
+
+**Done**
+
+- The step opens the existing ask page with editable prompts, the regular photo picker and a linked source. The published thread links to that revision's step while it is available.
+- Guided drafts persist by account and step. Sign-in keeps the ask URL. Phone and e-mail confirmation return to it, and ordinary drafts have their own storage.
+- Staff can edit a step's image, credit and suggested question in the existing editor and preview them with the same guide content used on the public page.
+
+**Verification**
+
+- Lint, production build and all 407 Vitest tests passed. Chrome posted from an older saved guest step after e-mail confirmation, attached a photo, opened the old step, and followed the guide fallback after withdrawal. The five existing community smoke cases also passed.
+
+**Known limitations**
+
+- The reviewed winter tomato pilot is saved as a staff draft on the local test database. Publishing it requires the web guide assets to be available.
+
+---
+
+## 2026-12-09 · Grow Guide filter controls
+
+**Done**
+
+- The catalog uses the same selects as the farming filters for guide group and suitable spaces.
+- Clear search is an in-field control that keeps the selected filters. An empty list offers a quiet reset action when filters are active.
+
+**Decisions**
+
+- Kept Search as the primary action and used the existing picker and focus styles.
+
+**Verification**
+
+- Checked selecting a filter, clearing the search and returning with browser Back in Chrome at phone, tablet and desktop widths and in Firefox at phone and tablet widths.
+
+---
+
+## 2026-12-09 · Staff sign-in on a dashboard page
+
+**Done**
+
+- Overview, users, member details, roles, expert applications and reports wait for a staff session before requesting protected data. Starting at a dashboard URL now loads that page after sign-in.
+
+**Decisions**
+
+- Used the dashboard's existing staff check to enable queries. The server still checks permissions for each request.
+
+**Verification**
+
+- Signed in from the affected dashboard URLs at 320, 768 and 1440px. Each protected request waited for the session and returned successfully.
+- Dismissed reports on a hidden question from a tablet-sized browser and opened the restored question in a signed-out tab.
+- Lint and the production build passed, along with 406 Vitest tests and all 26 Playwright cases across the full run and targeted reruns.
+
+---
+
+## 2026-12-08 · Frontend usability and accessibility audit
+
+**Done**
+
+- Put search in the header on narrow phones and sign-in in the tablet header. The search dialog has a touch-sized close button, the skip link focuses main content below the sticky header, and new pages open at the top.
+- Wrapped long search terms and added a visible submit button. Questions and search can retry after a failed request without losing loaded pages. Story lists also keep their loaded pages if pagination fails.
+- Kept a shared guide filter active when group options are slow or unavailable. Tightened the catalog title and card type, increased control border contrast, and added a way to clear filters from empty results.
+- Moved late-loading Discover previews below the mobile ask form so results arriving in the background do not move the form down.
+
+**Decisions**
+
+- Preserved the existing Paddy Field design. Kept direct story links on the initial rendering path after an experimental route split slowed cold story loads.
+
+**Performance**
+
+- Five interleaved cold runs per build in Chrome at 320px, with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps download. The same disposable API served both builds.
+- Median Discover CLS fell from 0.161 to 0.059. Discover LCP stayed at 2.53 s, direct story LCP stayed at 2.87 s, and the Discover-to-guides tap reached its heading in 324 ms before and 327 ms after.
+
+**Verification**
+
+- Exercised reading, navigation, sign-in, forms, guide checklists and advisor loading and errors in Chrome at 320, 360, 390, 768 and 1440px and in Firefox at 320, 768 and 1440px. The advisor used controlled response fixtures.
+- Axe reported zero WCAG A/AA violations in 33 scans of the sampled pages. The guide catalog passed the three-width visual checks.
+
+**Known limitations**
+
+- Browser tests use emulated devices and a disposable backend. Production AI responses, real e-mail and physical device behavior require separate verification.
+- The entry chunk still exceeds the 120 kB gzip budget in the design guide.
+
+---
+
+## 2026-12-08 · Delete a grow guide
+
+- Staff can delete a guide from its editor after confirming. It disappears from the dashboard and public catalog. Readers can still use their saved checklists.
+
+---
+
+## 2026-12-05 — Protect staff guide edits
+
+- Staff draft saves include the version loaded by the editor. The backend rejects a stale save and asks the editor to reload and try again.
+
+---
+
+## 2026-12-05 — Grow Guides Phase 1
+
+- Added the Bangla-first catalog, guest checklists with local progress and explicit account import, and the staff guide editor and preview.
+- The Playwright flow uses disposable accounts and a disposable database. Set a confirmed editor with `GROW_GUIDES_EDIT` as `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` plus the existing `E2E_EMAIL` and `E2E_PASSWORD` and a second reader as `E2E_OTHER_EMAIL` and `E2E_OTHER_PASSWORD`.
+
+---
+
+## 2026-12-04 — Grow Guides and My Plans
+
+- Added a category-filtered directory, shared guide layout and a private checklist for each saved plan. The sample guides are chilli, marigold and pink guava.
+- The phone-sized Playwright flow covers all three guides. Run `npm run e2e -- grow-guides.spec.ts` and set `E2E_EMAIL` and `E2E_PASSWORD` to a confirmed local account for the save-and-progress flow.
+
+---
+
 ## 2026-11-28 · Your stories actions
 
 - Moved Edit and Delete into the shared three-dot menu on published stories and saved drafts. Delete still asks for confirmation.
@@ -139,6 +255,10 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Where we are
 
+- The guide-step Q&A flow and staff preview are on the local Grow Guides feature branch.
+
+- The frontend audit is on `fix/frontend-usability`, followed by `fix/admin-reads-after-sign-in` and `fix/grow-guide-filter-controls`. The stack starts at `feat/frontend-quality-base`.
+
 - Lightsail/Nginx/HTTPS and live API health verified by Nayeem. Staging automation is prepared locally; see the
   2026-11-17 entry and docs/DEPLOY.md. Older Azure/Caddy host instructions are superseded.
 
@@ -190,6 +310,8 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 - Phase F24, second half, on `feat/audit2-base` (from `development`, after the backend built B1–B12): F24.9 reply counts and API types (`feat/api3-types`) F24.10 advisor allowance (`feat/ai-allowance`) F24.12 For you (`feat/for-you`) F24.13 e-mail settings (`feat/email-settings`) F24.14 launch test (`feat/launch-metrics`) F24.15 impact and citations (`feat/impact`) F24.16 digest preview (`feat/digest-preview`) F24.18 refresh cookie (`feat/refresh-cookie`) F24.8 share card and preview links (`feat/share-card`) F24.6 where you are (`feat/ask-place`) F24.7 one Ask (`feat/one-ask`) done.
 
 ## Next up
+
+- Review the winter tomato draft in the staff editor before publishing it.
 
 - Configure staging Environments/deploy key/VM prerequisites, land the deployment step through its feature base
   and development, then promote to staging and verify both automated releases.

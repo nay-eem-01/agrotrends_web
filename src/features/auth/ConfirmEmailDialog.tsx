@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom'
+import { guideQuestionReturnPath } from '../../lib/guideQuestion'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useT } from '../../lib/i18n'
 import { Button, ButtonLink } from '../../ui/Button'
@@ -6,6 +8,10 @@ import { useSession } from './session'
 
 /** Explains why a write was refused, with the resend button. */
 export function ConfirmEmailDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { pathname, search } = useLocation()
+  const next = guideQuestionReturnPath(pathname + search)
+  const phonePath = next ? `/verify-phone?next=${encodeURIComponent(next)}` : '/verify-phone'
+
   const t = useT()
   const { user } = useSession()
   return (
@@ -23,7 +29,7 @@ export function ConfirmEmailDialog({ open, onOpenChange }: { open: boolean; onOp
           <span className="flex flex-wrap items-center gap-3">
             {user?.email && <ResendLink email={user.email} />}
             {user?.mobileNumber && (
-              <ButtonLink to="/verify-phone" variant={user.email ? 'quiet' : 'secondary'} size="sm" onClick={() => onOpenChange(false)}>
+              <ButtonLink to={phonePath} variant={user.email ? 'quiet' : 'secondary'} size="sm" onClick={() => onOpenChange(false)}>
                 {t('Enter the SMS code')}
               </ButtonLink>
             )}

@@ -11,6 +11,7 @@ import { storyDate } from '../../lib/dates'
 import { Button, buttonClass } from '../../ui/Button'
 import { Chip } from '../../ui/Chip'
 import { ImageViewer } from '../../ui/ImageViewer'
+import { GuideQuestionSource } from './GuideQuestionSource'
 import { TagList } from '../../ui/TagList'
 import { SafeHtml } from '../../ui/SafeHtml'
 import { useSession } from '../auth/session'
@@ -121,6 +122,7 @@ function QuestionView({ question }: { question: Question }) {
               </fieldset>
               <div className="min-w-0">
                 {/* A question is a request for help: interface type, not the story's reading serif. */}
+                {question.guideSource && <div className="mb-4"><GuideQuestionSource source={question.guideSource} /></div>}
                 <SafeHtml html={question.content} className="post-body whitespace-pre-line" />
                 {(question.imageUrls?.length ?? 0) > 0 && (
                   <ul aria-label={t('Photos')} className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

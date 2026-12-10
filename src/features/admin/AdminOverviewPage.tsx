@@ -6,7 +6,7 @@ import { cn } from 'cn'
 import { useAdminStats, type AdminStats } from '../../api/admin'
 import { errorMessage } from '../../api/errors'
 import { formatNumber } from '../../lib/i18n'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 import { DigestPreview } from './DigestPreview'
 import { LaunchTest } from './LaunchTest'
 
@@ -29,7 +29,7 @@ const TOTALS: { key: keyof AdminStats; label: string; to?: string; recent?: keyo
 /** `/admin`: the launch test, then what needs attention, then the counts. */
 export function AdminOverviewPage() {
   const t = useT()
-  const stats = useAdminStats()
+  const stats = useAdminStats(useAdminAccess())
   return (
     <AdminPage title="Overview">
       <LaunchTest />

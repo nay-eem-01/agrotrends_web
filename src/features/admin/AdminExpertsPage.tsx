@@ -27,7 +27,7 @@ import { Button } from '../../ui/Button'
 import { ImageViewer } from '../../ui/ImageViewer'
 import { RowsSkeleton } from '../../ui/LoadingSkeleton'
 import { TextArea } from '../../ui/TextArea'
-import { AdminPage } from './AdminPage'
+import { AdminPage, useAdminAccess } from './AdminPage'
 
 const TABS: { status: ApplicationStatus; label: string }[] = [
   { status: 'PENDING', label: 'Waiting' },
@@ -40,7 +40,7 @@ export function AdminExpertsPage() {
   const t = useT()
   const [params] = useSearchParams()
   const status = TABS.find((tab) => tab.status === params.get('status'))?.status ?? 'PENDING'
-  const applications = useExpertApplications(status)
+  const applications = useExpertApplications(status, useAdminAccess())
   const list = applications.data?.content ?? []
 
   return (

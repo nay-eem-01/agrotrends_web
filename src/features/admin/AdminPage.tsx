@@ -13,6 +13,11 @@ import { FormError } from '../auth/AuthPage'
 import { useSession } from '../auth/session'
 import { ADMIN_SECTIONS } from './sections'
 
+export function useAdminAccess() {
+  const { status, user } = useSession()
+  return status === 'signed-in' && isAdmin(user)
+}
+
 /**
  * The frame of every admin page: the title (with a way back on a detail page), and the admin sign-in for anyone who
  * isn't staff. From 1024px the sections are in the app sidebar's Admin group; below that they scroll as tabs here.

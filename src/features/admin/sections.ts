@@ -1,4 +1,4 @@
-import { Flag, IdentificationBadge, SquaresFour, Tag, UserList, UsersThree, type Icon } from '@phosphor-icons/react'
+import { Flag, IdentificationBadge, SquaresFour, Plant, Tag, UserList, UsersThree, type Icon } from '@phosphor-icons/react'
 
 /**
  * The admin sections: in the app sidebar's Admin group from 1024px, as scrolling tabs on the admin pages below that.
@@ -10,5 +10,6 @@ export const ADMIN_SECTIONS: { to: string; label: string; end?: boolean; icon: I
   { to: '/admin/reports', label: 'Reports', icon: Flag },
   { to: '/admin/experts', label: 'Expert applications', icon: IdentificationBadge },
   { to: '/admin/roles', label: 'Roles', icon: UserList },
+  { to: '/admin/grow-guides', label: 'Grow guides', icon: Plant },
   { to: '/admin/categories', label: 'Categories', icon: Tag },
 ]

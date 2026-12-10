@@ -9,7 +9,24 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 **Legend:** ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on the backend · ➡ moved to a later step
 
-**Progress:** 135 of 137 steps done
+**Progress:** 140 of 143 steps done
+
+---
+
+## Grow Guides
+
+- [x] Send the editor’s draft version when saving to protect simultaneous edits.
+
+| Step | Status |
+|---|---|
+| Open the regular question form from a guide step and preserve the draft and published source | ✅ |
+| Add illustrations for 100 additional Bangla guides | Illustrated drafts ready for review |
+| Review the Bangla winter container tomato pilot in the staff editor | Reviewed · publication pending |
+| Extend the catalog, guest checklists and staff publishing for Phase 1 | Implemented on the feature branch |
+| Add the guide directory and reusable slug-based detail | Implemented |
+| Add My Plans and individual checklists | Implemented |
+| Delete guides from the staff dashboard | Implemented |
+| Match catalog filters to the shared app selects and move Clear search into the field | Implemented |
 
 ---
 
@@ -29,6 +46,8 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 | Mobile account bottom sheet and simpler profile sharing and reputation | Implemented |
 | Automatic pagination on both Discover feeds | Implemented |
 | Use the More actions menu on draft and published rows in Your stories | Implemented |
+| Audit the main journeys across screen sizes and fix navigation, search recovery, guide filters, and mobile layout shift | Implemented |
+| Load protected dashboard data after staff sign-in | Implemented |
 | Verify authenticated flows and image caching after both repos are promoted to staging | Pending live acceptance |
 
 ---

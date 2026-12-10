@@ -117,7 +117,7 @@ function AccountPlanPage({ id }: { id: string }) {
           </Link>
           <div className="mt-5 max-w-md"><PlanProgress completed={plan.completedSteps.length} total={plan.guide.steps.length} /></div>
           {update.isError && <GuideLoadError message={errorMessage(update.error)} />}
-          <GrowingSteps steps={plan.guide.steps} lang={guideHtmlLang(plan.guide.guide.language)}
+          <GrowingSteps steps={plan.guide.steps} slug={plan.guide.guide.slug} lang={guideHtmlLang(plan.guide.guide.language)}
             progress={{ completed: plan.completedSteps, saving: update.isPending, onChange: (step, completed) => update.mutate({ step, completed }) }} />
         </>
       )}
@@ -182,7 +182,7 @@ function GuestPlanPage({ id }: { id: string }) {
           </section>
           {saveError && <GuideLoadError message={t('This browser could not save your checklist. Check your storage settings and try again.')} />}
           <div className="mt-5 max-w-md"><PlanProgress completed={plan.completedStepIds.length} total={plan.steps.length} /></div>
-          <GrowingSteps steps={plan.steps} lang={guideHtmlLang(plan.language)} progress={{
+          <GrowingSteps steps={plan.steps} slug={plan.slug} lang={guideHtmlLang(plan.language)} progress={{
             completed: plan.completedStepIds,
             saving: importPlan.isPending,
             onChange: (step, checked) => {

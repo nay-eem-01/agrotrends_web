@@ -128,9 +128,21 @@ function Editor({ guide }: { guide?: StaffGuide }) {
     edit({ ...draft, fields: { ...fields, ...change } })
   }
 
+  function updateStep(index: number, change: Partial<GuideDraft['steps'][number]>) {
+    edit({ ...draft, steps: draft.steps.map((step, i) => i === index ? { ...step, ...change } : step) })
+  }
+
   function save() {
     const clean = {
       ...draft,
+      steps: draft.steps.map(({ details, ...step }) => ({
+        ...step,
+        details: details && {
+          image: details.image && { ...details.image, creditUrl: details.image.creditUrl?.trim() || undefined },
+          questionTitle: details.questionTitle?.trim() || undefined,
+          questionPrompts: details.questionPrompts && cleanLines(details.questionPrompts),
+        },
+      })),
       fields: { ...fields, title: fields.title.trim(), summary: fields.summary.trim(),
         aliases: cleanLines(fields.aliases), materials: cleanLines(fields.materials), care: cleanLines(fields.care),
         links: fields.links.filter(({ label, url }) => label || url),
@@ -285,9 +297,10 @@ function Editor({ guide }: { guide?: StaffGuide }) {
                 <fieldset key={index} className="space-y-2 rounded-xl border border-border p-3">
                   <legend>{t('Step {number}', { number: index + 1 })}</legend>
                   <TextField label={t('Step title')} value={step.title} required maxLength={180}
-                    onChange={(event) => edit({ ...draft, steps: draft.steps.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} />
+                    onChange={(event) => updateStep(index, { title: event.target.value })} />
                   <TextArea label={t('Step instructions')} value={step.body} required maxLength={3000}
-                    onChange={(event) => edit({ ...draft, steps: draft.steps.map((item, i) => i === index ? { ...item, body: event.target.value } : item) })} />
+                    onChange={(event) => updateStep(index, { body: event.target.value })} />
+                  <StepDetails value={step.details} onChange={(details) => updateStep(index, { details })} />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="secondary" disabled={index === 0} onClick={() => move(index, -1)}>{t('Move up')}</Button>
                     <Button variant="secondary" disabled={index === draft.steps.length - 1} onClick={() => move(index, 1)}>{t('Move down')}</Button>
@@ -304,6 +317,39 @@ function Editor({ guide }: { guide?: StaffGuide }) {
         </form>
       )}
     </div>
+  )
+}
+
+type Details = NonNullable<GuideDraft['steps'][number]['details']>
+
+function StepDetails({ value, onChange }: { value?: Details; onChange: (details: Details) => void }) {
+  const t = useT('bn')
+  const image = value?.image ?? { src: '', alt: '', caption: '', credit: '', creditUrl: '' }
+  const properties = [
+    { key: 'src', label: 'Step image URL', max: 1000 },
+    { key: 'alt', label: 'Step image alternative text', max: 250 },
+    { key: 'caption', label: 'Step image caption', max: 300 },
+    { key: 'credit', label: 'Step image credit', max: 200 },
+    { key: 'creditUrl', label: 'Step image credit URL', max: 1000 },
+  ] as const
+
+  return (
+    <details className="rounded-lg bg-surface px-3 pb-2">
+      <summary className="min-h-11 cursor-pointer py-2 font-medium">{t('Step image and community prompts')}</summary>
+      <div className="space-y-3">
+        {properties.map(({ key, label, max }) => (
+          <TextField label={t(label)} key={key} value={image[key] ?? ''} maxLength={max}
+            onChange={(event) => {
+              const next = { ...image, [key]: event.target.value }
+              onChange({ ...value, image: Object.values(next).some(Boolean) ? next : undefined })
+            }} />
+        ))}
+        <TextField label={t('Suggested question title')} value={value?.questionTitle ?? ''} maxLength={200}
+          onChange={(event) => onChange({ ...value, questionTitle: event.target.value })} />
+        <TextArea label={t('Question prompts, one per line')} value={value?.questionPrompts?.join('\n') ?? ''}
+          rows={3} onChange={(event) => onChange({ ...value, questionPrompts: event.target.value.split('\n') })} />
+      </div>
+    </details>
   )
 }
 

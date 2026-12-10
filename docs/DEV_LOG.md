@@ -5,6 +5,24 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-09 · Ask from a guide step
+
+**Done**
+
+- The step opens the existing ask page with editable prompts, the regular photo picker and a linked source. The published thread links to that revision's step while it is available.
+- Guided drafts persist by account and step. Sign-in keeps the ask URL. Phone and e-mail confirmation return to it, and ordinary drafts have their own storage.
+- Staff can edit a step's image, credit and suggested question in the existing editor and preview them with the same guide content used on the public page.
+
+**Verification**
+
+- Lint, production build and all 407 Vitest tests passed. Chrome posted from an older saved guest step after e-mail confirmation, attached a photo, opened the old step, and followed the guide fallback after withdrawal. The five existing community smoke cases also passed.
+
+**Known limitations**
+
+- The reviewed winter tomato pilot is saved as a staff draft on the local test database. Publishing it requires the web guide assets to be available.
+
+---
+
 ## 2026-12-09 · Grow Guide filter controls
 
 **Done**
@@ -230,6 +248,8 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Where we are
 
+- The guide-step Q&A flow and staff preview are on the local Grow Guides feature branch.
+
 - The frontend audit is on `fix/frontend-usability`, followed by `fix/admin-reads-after-sign-in` and `fix/grow-guide-filter-controls`. The stack starts at `feat/frontend-quality-base`.
 
 - Lightsail/Nginx/HTTPS and live API health verified by Nayeem. Staging automation is prepared locally; see the
@@ -284,7 +304,7 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ## Next up
 
-- Merge the usability, staff sign-in and Grow Guide filter steps into the phase base in that order, then merge the base into `development`.
+- Review the winter tomato draft in the staff editor before publishing it.
 
 - Configure staging Environments/deploy key/VM prerequisites, land the deployment step through its feature base
   and development, then promote to staging and verify both automated releases.

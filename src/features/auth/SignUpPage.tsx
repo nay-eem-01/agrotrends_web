@@ -5,6 +5,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useSignUp, type SignUpRequest } from '../../api/auth'
 import { errorMessage } from '../../api/errors'
 import { compactPhone, isEmail, passwordProblem, safeNext } from '../../lib/auth'
+import { guideQuestionReturnPath, rememberGuideQuestionVerification } from '../../lib/guideQuestion'
 import { useFormValidation } from '../../ui/FormValidation'
 import { Button } from '../../ui/Button'
 import { PasswordField } from '../../ui/PasswordField'
@@ -105,7 +106,13 @@ export function SignUpPage() {
     if ((found.mobileNumber || found.countryCode) && !showPhone) setContact('both')
     if (reportErrors(found)) return
     signUp.mutate(toSignUpRequest(form), {
-      onSuccess: (tokens) => session.signedIn(tokens),
+      onSuccess: (tokens) => {
+        const guidedQuestion = guideQuestionReturnPath(next)
+        if (guidedQuestion && tokens.user?.id != null) {
+          rememberGuideQuestionVerification(tokens.user.id, guidedQuestion)
+        }
+        session.signedIn(tokens)
+      },
     })
   }
 

@@ -2319,7 +2319,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the latest published revision of a growing guide */
+        /** Read a published guide, or the available revision containing a linked step */
         get: operations["getGrowGuide"];
         put?: never;
         post?: never;
@@ -2537,6 +2537,7 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             agri?: components["schemas"]["AgriInfo"];
+            guideSource?: components["schemas"]["QuestionGuideSource"];
             category?: components["schemas"]["CategoryResponse"];
             tags?: string[];
             imageUrls?: string[];
@@ -2585,6 +2586,7 @@ export interface components {
             title: string;
             content: string;
             imageUrl?: string;
+            imageAlt?: string;
             subtitle?: string;
             aiCitable?: boolean;
             /** Format: int64 */
@@ -2606,6 +2608,7 @@ export interface components {
             subtitle?: string;
             content?: string;
             imageUrl?: string;
+            imageAlt?: string;
             /** Format: int32 */
             readingTimeMinutes?: number;
             tags?: string[];
@@ -2945,6 +2948,8 @@ export interface components {
             categoryId: number;
             tags?: string[];
             imageUrls?: string[];
+            /** Format: int64 */
+            guideStepId?: number;
             agri?: components["schemas"]["AgriInfo"];
         };
         NotificationResponse: {
@@ -3017,6 +3022,7 @@ export interface components {
             title: string;
             content: string;
             imageUrl?: string;
+            imageAlt?: string;
             subtitle?: string;
             aiCitable?: boolean;
             /** @enum {string} */
@@ -3439,6 +3445,7 @@ export interface components {
         GuideDraftStep: {
             title: string;
             body: string;
+            details?: components["schemas"]["GuideStepDetails"];
         };
         SaveGrowGuideDraftRequest: {
             fields: components["schemas"]["GuideFields"];
@@ -3478,6 +3485,7 @@ export interface components {
             id: number;
             title: string;
             body: string;
+            details?: components["schemas"]["GuideStepDetails"];
         };
         GuideSummary: {
             /** Format: int64 */
@@ -3573,9 +3581,31 @@ export interface components {
         StepInput: {
             title: string;
             body: string;
+            details?: components["schemas"]["GuideStepDetails"];
         };
         UpdateStep: {
             completed: boolean;
+        };
+        QuestionGuideSource: {
+            guideTitle: string;
+            stepTitle: string;
+            /** @enum {string} */
+            language: "BN" | "EN";
+            guideSlug?: string;
+            /** Format: int64 */
+            stepId?: number;
+        };
+        GuideStepDetails: {
+            image?: components["schemas"]["GuideStepImage"];
+            questionTitle?: string;
+            questionPrompts?: string[];
+        };
+        GuideStepImage: {
+            src: string;
+            alt: string;
+            caption: string;
+            credit: string;
+            creditUrl?: string;
         };
     };
     responses: never;
@@ -7356,7 +7386,7 @@ export interface operations {
                     "*/*": components["schemas"]["HttpResponse"];
                 };
             };
-            /** @description Bad Request */
+            /** @description The code is wrong or has expired (5 wrong tries kill it); ask for a new one */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7765,7 +7795,7 @@ export interface operations {
                     "*/*": components["schemas"]["HttpResponse"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Weak password, or the code is wrong or has expired (5 wrong tries kill it) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14575,7 +14605,9 @@ export interface operations {
     };
     getGrowGuide: {
         parameters: {
-            query?: never;
+            query?: {
+                stepId?: number;
+            };
             header?: never;
             path: {
                 slug: string;

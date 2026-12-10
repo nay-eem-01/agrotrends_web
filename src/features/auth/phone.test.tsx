@@ -76,6 +76,41 @@ test('the SMS code confirms the number, and a new code waits a minute', async ()
   await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/questions'))
 })
 
+test('phone confirmation returns to the same guide question and restores edited text', async () => {
+  const path = '/questions/ask?guide=tomato&step=11'
+  const api = mockApi({
+    ...signedInAs(phoneUser),
+    'GET /api/grow-guides/tomato': (url) => {
+      expect(url.searchParams.get('stepId')).toBe('11')
+      return envelope(200, {
+        guide: { title: 'টবে শীতের টমেটো', language: 'BN' },
+        steps: [{ id: 11, title: 'টবে চারা বসান', details: {
+          questionTitle: 'টবে বসানোর পর টমেটোর চারা নিয়ে সাহায্য চাই',
+          questionPrompts: ['কবে চারা টবে বসিয়েছি?', 'টবের তলা দিয়ে পানি বের হয় কি?'],
+        } }],
+      })
+    },
+    'GET /api/categories/all': () => envelope(200, page([])),
+    'GET /api/questions/search': () => envelope(200, page([])),
+    'POST /api/auth/verify-phone': () => envelope(200, null),
+    'GET /api/user/me': () => envelope(200, { ...phoneUser, phoneVerified: true }),
+  })
+  renderWithProviders(<App />, path)
+
+  const title = await screen.findByLabelText('Your question')
+  expect(title).toHaveValue('টবে বসানোর পর টমেটোর চারা নিয়ে সাহায্য চাই')
+  expect(screen.getByRole('textbox', { name: 'Details' })).toHaveTextContent('টবের তলা দিয়ে পানি বের হয় কি?')
+  await userEvent.clear(title)
+  await userEvent.type(title, 'Leaves curled after transplanting')
+  await userEvent.click(screen.getByRole('link', { name: 'Enter the SMS code' }))
+  await userEvent.type(await screen.findByLabelText('Code'), '123456')
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  expect(await screen.findByLabelText('Your question')).toHaveValue('Leaves curled after transplanting')
+  expect(screen.getByRole('link', { name: /টবে চারা বসান/ })).toHaveAttribute('href', '/guides/tomato?stepId=11#guide-step-11')
+  expect(bodyOf(api, '/api/auth/verify-phone')).toEqual({ countryCode: '+880', mobileNumber: '1712345678', code: '123456' })
+})
+
 test('a wrong code shows the backend message', async () => {
   mockApi({ ...signedInAs(phoneUser), 'POST /api/auth/verify-phone': () => envelope(400, null, 'The code is wrong or has expired.') })
   renderWithProviders(<App />, '/verify-phone')

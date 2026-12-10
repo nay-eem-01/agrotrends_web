@@ -1,9 +1,10 @@
 import { ArrowLeft } from '@phosphor-icons/react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import type { GuideFields, GuideStep } from '../../api/growGuides'
+import { askFromGuidePath } from '../../lib/guideQuestion'
 import { formatNumber, useLang, useT } from '../../lib/i18n'
-import { Button } from '../../ui/Button'
+import { Button, ButtonLink } from '../../ui/Button'
 import { guideHtmlLang, setupLabels } from './guideLabels'
 
 export function GuideBack({ to, label }: { to: string; label: string }) {
@@ -25,7 +26,9 @@ export function GuideLoadError({ message, retry }: { message: string; retry?: ()
   )
 }
 
-export function GuideContent({ content, steps, action }: { content: GuideFields; steps: GuideStep[]; action?: ReactNode }) {
+export function GuideContent({ content, steps, action, slug }: {
+  content: GuideFields; steps: GuideStep[]; action?: ReactNode; slug?: string
+}) {
   const t = useT('bn')
   const lang = guideHtmlLang(content.language)
   const conditions = [
@@ -58,7 +61,7 @@ export function GuideContent({ content, steps, action }: { content: GuideFields;
         </section>
       )}
       <GuideNotes title={t('What you need')} items={content.materials} lang={lang} />
-      <GrowingSteps steps={steps} lang={lang} />
+      <GrowingSteps steps={steps} lang={lang} slug={slug} />
       <GuideNotes title={t('Care notes')} items={content.care} lang={lang} />
       <GuideLinks title={t('Related links')} items={content.links} lang={lang} />
       <GuideLinks title={t('Sources')} items={content.sources} lang={lang} />
@@ -98,13 +101,29 @@ interface Progress {
   onChange: (step: number, completed: boolean) => void
 }
 
-export function GrowingSteps({ steps, progress, lang }: { steps: GuideStep[]; progress?: Progress; lang: string }) {
+export function GrowingSteps({ steps, progress, lang, slug }: {
+  steps: GuideStep[]; progress?: Progress; lang: string; slug?: string
+}) {
   const t = useT('bn')
+  const { hash } = useLocation()
+  const selected = steps.find(({ id }) => hash === `#guide-step-${id}`)?.id
   const next = progress && steps.find((step) => !progress.completed.includes(step.id))
+  const openStep = selected ?? (progress ? next?.id : steps[0]?.id)
+
+  useEffect(() => {
+    if (!selected) return
+    const target = document.getElementById(`guide-step-${selected}`)
+    const details = target?.querySelector('details')
+    if (details) {
+      details.open = true
+      details.querySelector('summary')?.focus({ preventScroll: true })
+    }
+    target?.scrollIntoView?.({ block: 'start' })
+  }, [selected])
 
   return (
     <section className="mt-7">
-      <h2 className="mb-3 font-serif text-2xl font-semibold">{t('Growing checklist')}</h2>
+      <h2 className="mb-3 font-serif text-2xl font-semibold">{t(progress ? 'Growing checklist' : 'Growing steps')}</h2>
       {progress && (
         <p className="mb-3 rounded-xl bg-surface p-3 text-sm">
           {next ? (
@@ -115,7 +134,7 @@ export function GrowingSteps({ steps, progress, lang }: { steps: GuideStep[]; pr
         </p>
       )}
       <ol className="space-y-2">
-        {steps.map(({ id, title, body }) => (
+        {steps.map(({ id, title, body, details }) => (
           <li key={id} id={`guide-step-${id}`} className="flex min-w-0 scroll-mt-24 items-start gap-3 rounded-xl border border-border p-3">
             {progress && (
               <label className="grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-surface">
@@ -130,16 +149,39 @@ export function GrowingSteps({ steps, progress, lang }: { steps: GuideStep[]; pr
                 />
               </label>
             )}
-            <details className="min-w-0 flex-1" open={id === next?.id || undefined}>
+            <details className="min-w-0 flex-1" open={id === openStep || undefined}>
               <summary className="min-h-11 cursor-pointer rounded-md py-2 font-medium">
                 <span lang={lang}>{title}</span>
               </summary>
-              <p lang={lang} className="pb-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              <div lang={lang} className="space-y-3 pb-2 text-sm leading-relaxed text-muted-foreground">
+                {details?.image && <StepImage image={details.image} />}
+                {body.split(/\n\s*\n/).map((paragraph, index) => (
+                  <p key={index} className="whitespace-pre-line">{paragraph}</p>
+                ))}
+              </div>
+              {slug && <ButtonLink to={askFromGuidePath(slug, id)} size="sm" variant="secondary" className="mb-2 mt-2">
+                {t('Ask the community')}
+              </ButtonLink>}
             </details>
           </li>
         ))}
       </ol>
     </section>
+  )
+}
+
+function StepImage({ image }: { image: NonNullable<NonNullable<GuideStep['details']>['image']> }) {
+  if (!/^https:\/\/[^\s]+$/i.test(image.src) && !/^\/guide-media\/[a-z0-9/-]+\.(webp|png|jpg)$/i.test(image.src)) return null
+  return (
+    <figure className="overflow-hidden rounded-lg bg-surface">
+      <img src={image.src} alt={image.alt} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+        className="aspect-video w-full object-contain" />
+      <figcaption className="px-3 py-2 text-sm">
+        {image.caption}{' · '}
+        {image.creditUrl && /^https:\/\/[^\s]+$/i.test(image.creditUrl)
+          ? <a href={image.creditUrl} className="text-primary underline">{image.credit}</a> : image.credit}
+      </figcaption>
+    </figure>
   )
 }
 

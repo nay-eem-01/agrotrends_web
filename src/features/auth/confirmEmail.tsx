@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom'
+import { guideQuestionReturnPath } from '../../lib/guideQuestion'
 import { DeviceMobile, EnvelopeSimple } from '@phosphor-icons/react'
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { useResendVerification } from '../../api/auth'
@@ -64,6 +66,10 @@ export function ResendLink({ email, variant = 'secondary' }: { email: string; va
  * SMS code (a link to enter it), or both, whichever the account has.
  */
 export function EmailBanner() {
+  const { pathname, search } = useLocation()
+  const next = guideQuestionReturnPath(pathname + search)
+  const phonePath = next ? `/verify-phone?next=${encodeURIComponent(next)}` : '/verify-phone'
+
   const t = useT()
   const { user } = useSession()
   if (!user || !needsConfirmation(user)) return null
@@ -79,7 +85,7 @@ export function EmailBanner() {
         </p>
         {user.email && <ResendLink email={user.email} variant="quiet" />}
         {user.mobileNumber && (
-          <ButtonLink to="/verify-phone" variant="quiet" size="sm">
+          <ButtonLink to={phonePath} variant="quiet" size="sm">
             {t('Enter the SMS code')}
           </ButtonLink>
         )}

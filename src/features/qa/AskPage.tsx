@@ -2,12 +2,16 @@ import { CheckCircle, PaperPlaneTilt, Sparkle } from '@phosphor-icons/react'
 import { useT } from '../../lib/i18n'
 import { cn } from 'cn'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useGrowGuide } from '../../api/growGuides'
 import { ApiError, errorMessage } from '../../api/errors'
 import { useCategories } from '../../api/categories'
 import { useQuestion, useQuestionWrite, type Question } from '../../api/questions'
 import { useAppBack } from '../../layout/AppBack'
 import { includeSelectedTopic, TopicCatalogStatus, topicSelectionError } from '../topics/TopicCatalogStatus'
+import { needsConfirmation } from '../../lib/auth'
+import { askFromGuidePath, guideQuestionSeed, guideStepPath, readGuideQuestion, rememberGuideQuestionVerification } from '../../lib/guideQuestion'
+import type { Schemas } from '../../api/types'
 import { readQuestionDraft, splitAskDraft, writeQuestionDraft } from '../../lib/askDraft'
 import { htmlToText, textToHtml } from '../../lib/html'
 import { MAX_ADVISOR_QUESTION } from '../../api/ai'
@@ -19,6 +23,7 @@ import { FormSkeleton } from '../../ui/LoadingSkeleton'
 import { useSession } from '../auth/session'
 import { NotFoundPage } from '../errors/NotFoundPage'
 import { TagInput } from '../topics/TagInput'
+import { GuideQuestionSource } from './GuideQuestionSource'
 import { PhotoPicker } from './PhotoPicker'
 import { QuestionEditor } from './QuestionEditor'
 import { SimilarQuestions } from './SimilarQuestions'
@@ -28,7 +33,42 @@ import { AskingWell } from './QuestionsPage'
 /** `/questions/ask`, and `/questions/:questionId/edit` for the asker. */
 export function AskPage() {
   const { questionId } = useParams()
-  return questionId ? <EditQuestion key={questionId} questionId={Number(questionId)} /> : <QuestionForm />
+  const [params] = useSearchParams()
+  const guide = readGuideQuestion(params)
+  return questionId ? <EditQuestion key={questionId} questionId={Number(questionId)} />
+    : guide ? <GuideAsk key={`${guide.slug}/${guide.stepId}`} {...guide} /> : <QuestionForm />
+}
+
+interface GuidePrefill {
+  slug: string
+  stepId: number
+  available: boolean
+  seed?: ReturnType<typeof guideQuestionSeed>
+  source?: Schemas['QuestionGuideSource']
+}
+
+function GuideAsk({ slug, stepId }: { slug: string; stepId: number }) {
+  const t = useT()
+  const query = useGrowGuide(slug, stepId)
+  const guide = query.data
+  if (!guide && query.isPending) {
+    return <FormSkeleton label={t('Loading grow guide')} className="mx-auto max-w-(--container-feed) px-4 py-8 sm:px-6" />
+  }
+  if (!guide && query.isError && !(query.error instanceof ApiError && query.error.isNotFound)) {
+    return (
+      <div className="mx-auto max-w-(--container-feed) space-y-3 px-4 py-8 sm:px-6">
+        <p role="alert">{t('Could not load the grow guide.')}</p>
+        <Button variant="secondary" onClick={() => void query.refetch()}>{t('Retry')}</Button>
+      </div>
+    )
+  }
+  const step = guide?.steps.find((entry) => entry.id === stepId)
+  const prefill: GuidePrefill = { slug, stepId, available: guide != null }
+  if (guide && step) {
+    prefill.seed = guideQuestionSeed(guide, step)
+    prefill.source = { guideTitle: guide.guide.title, stepTitle: step.title, language: guide.guide.language, guideSlug: slug, stepId }
+  }
+  return <QuestionForm guide={prefill} />
 }
 
 function EditQuestion({ questionId }: { questionId: number }) {
@@ -51,18 +91,18 @@ function EditQuestion({ questionId }: { questionId: number }) {
   return <QuestionForm question={question.data} />
 }
 
-function QuestionForm({ question }: { question?: Question }) {
+function QuestionForm({ question, guide }: { question?: Question; guide?: GuidePrefill }) {
   const t = useT()
   const navigate = useNavigate()
   const write = useQuestionWrite()
   const goBack = useAppBack()
   const { user } = useSession()
   const categories = useCategories()
-  const draftKey = `agrotrends.question-draft.${user?.id ?? 'local'}.${question?.questionId ?? 'new'}`
+  const draftKey = `agrotrends.question-draft.${user?.id ?? 'local'}.${guide ? `guide.${guide.slug}.${guide.stepId}` : (question?.questionId ?? 'new')}`
   const [params] = useSearchParams()
-  const source = question ? undefined : (params.get('q') || undefined)
+  const source = question || guide ? undefined : (params.get('q') || undefined)
   const [initial] = useState(() => {
-    const seed = question ? null : splitAskDraft(source ?? '')
+    const seed = question ? null : guide?.seed ?? splitAskDraft(source ?? '')
     return {
       title: question?.title ?? seed?.title ?? '',
       details: textToHtml(question ? question.content : seed?.details),
@@ -106,6 +146,16 @@ function QuestionForm({ question }: { question?: Question }) {
   }, [draftKey, initial, question, title, details, categoryId, categoryName, tags, imageUrls, typedPlace, audience, restored.source])
 
   const isPrivate = !question && audience === 'private'
+  const guideSource = guide?.source ?? question?.guideSource
+  const verificationPath = guide && askFromGuidePath(guide.slug, guide.stepId)
+  const awaitingConfirmation = user && needsConfirmation(user)
+  useEffect(() => {
+    if (verificationPath && user?.id != null && awaitingConfirmation) {
+      rememberGuideQuestionVerification(user.id, verificationPath)
+    }
+  }, [verificationPath, user?.id, awaitingConfirmation])
+  const detailText = htmlToText(details)
+  const hasDetails = Boolean(detailText) && (!guide?.seed || detailText !== htmlToText(textToHtml(guide.seed.details)))
 
   const form = useRef<HTMLFormElement>(null)
   // Ctrl/⌘+Enter posts from anywhere in the form, as answers do; never while a Bangla input method composes.
@@ -123,7 +173,7 @@ function QuestionForm({ question }: { question?: Question }) {
   }, [])
 
   // What still stands between the asker and Post, in their words. The advisor needs only the question.
-  const missing = (isPrivate ? [!title.trim() && !htmlToText(details) && t('your question')] : [!title.trim() && t('a title'), !htmlToText(details) && t('details'), categoryId == null && t('a topic')]).filter(
+  const missing = (isPrivate ? [!title.trim() && !htmlToText(details) && t('your question')] : [!title.trim() && t('a title'), !hasDetails && t('details'), categoryId == null && t('a topic')]).filter(
     (item): item is string => Boolean(item),
   )
 
@@ -143,7 +193,7 @@ function QuestionForm({ question }: { question?: Question }) {
     const topicError = topicSelectionError(categories, categoryId)
     const found = {
       title: title.trim() ? undefined : t('Write your question in a line.'),
-      details: htmlToText(details) ? undefined : t('Add what you have seen and tried.'),
+      details: hasDetails ? undefined : t('Add what you have seen and tried.'),
       topic: topicError ? t(topicError) : undefined,
     }
     if (reportErrors(found) || categoryId == null) return
@@ -161,13 +211,15 @@ function QuestionForm({ question }: { question?: Question }) {
     const same = (a: string[], b: string[] = []) => a.length === b.length && a.every((value, i) => value === b[i])
     const extras = question
       ? { tags: same(tags, question.tags) ? undefined : tags, imageUrls: same(imageUrls, question.imageUrls) ? undefined : imageUrls }
-      : { tags: tags.length ? tags : undefined, imageUrls: imageUrls.length ? imageUrls : undefined }
+      : { tags: tags.length ? tags : undefined, imageUrls: imageUrls.length ? imageUrls : undefined,
+        guideStepId: guide?.source?.stepId ?? undefined }
     const request = { ...fields, ...extras }
     write.mutate(question ? { kind: 'update', request: { questionId: question.questionId ?? 0, ...request } } : { kind: 'create', request }, {
       // A new question gets an AI answer in the background; the question page waits for it (askedAt).
       onSuccess: (posted) => {
         saved.current = true
         writeQuestionDraft(draftKey)
+        if (guide && user?.id != null) rememberGuideQuestionVerification(user.id)
         navigate(`/questions/${posted?.questionId ?? question?.questionId}`, { replace: true, state: question ? undefined : { askedAt: Date.now() } })
       },
     })
@@ -192,7 +244,14 @@ function QuestionForm({ question }: { question?: Question }) {
               setErrors({})
               write.reset()
             }} />}
+            {!isPrivate && (guideSource ? <GuideQuestionSource source={guideSource} /> : guide && (
+              <output className="block rounded-lg bg-surface p-3 text-sm">
+                {t('This guide step is no longer available.')} {' '}
+                {guide.available && <Link to={guideStepPath(guide.slug)} className="font-medium text-primary underline">{t('Open current guide')}</Link>}
+              </output>
+            ))}
             <QuestionEditor
+              detailsHint={guide?.seed ? t('Use these prompts to describe what happened. You can edit or replace them.') : undefined}
               titleId={fieldId('title')}
               detailsId={fieldId('details')}
               title={title}

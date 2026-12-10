@@ -49,12 +49,12 @@ export function useGrowGuideGroups() {
   })
 }
 
-export function useGrowGuide(slug: string) {
+export function useGrowGuide(slug: string, stepId?: number) {
   return useQuery({
-    queryKey: ['grow-guide', slug],
+    queryKey: ['grow-guide', slug, stepId],
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
-    queryFn: ({ signal }) => api<GuideDetail>(`${catalog}/${encodeURIComponent(slug)}`, { signal, anonymous: true }),
+    queryFn: ({ signal }) => api<GuideDetail>(`${catalog}/${encodeURIComponent(slug)}`, { signal, anonymous: true, params: { stepId } }),
   })
 }
 

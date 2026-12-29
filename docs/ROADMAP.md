@@ -13,6 +13,14 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 ---
 
+## Identity
+
+| Ticket | Status |
+|---|---|
+| U1-01 registration and e-mail verification | Ready for review |
+
+---
+
 ## Grow Guides
 
 - [x] Send the editor’s draft version when saving to protect simultaneous edits.

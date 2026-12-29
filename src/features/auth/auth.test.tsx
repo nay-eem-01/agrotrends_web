@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { SIGNED_UP_BUT_NOT_IN } from '../../api/auth'
 import { clearSession, getAccessToken, hasStoredSession } from '../../api/client'
 import App from '../../App'
 import { mockApi, page } from '../../test/api'
@@ -73,30 +72,28 @@ test('an empty sign-in form is checked before anything is sent', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
-test('signing up sends one kind of account, then signs in', async () => {
-  fetchMock.mockResolvedValueOnce(envelope(200, tokens.user)).mockResolvedValueOnce(envelope(200, tokens))
+test('signing up shows the resend action and leaves the visitor signed out', async () => {
+  fetchMock.mockResolvedValueOnce(envelope(200, tokens.user)).mockResolvedValueOnce(envelope(200, null))
   renderWithProviders(<App />, '/sign-up')
 
-  await userEvent.type(await screen.findByLabelText('Full name'), 'Nasrin Akter')
-  // Phone shows first; the e-mail is one tap away.
-  await userEvent.click(screen.getByRole('button', { name: 'Add an e-mail too' }))
+  await userEvent.type(await screen.findByLabelText('Full name'), ' Nasrin Akter ')
   await userEvent.type(screen.getByLabelText('E-mail'), 'nasrin@farm.bd')
-  await userEvent.type(screen.getByLabelText('Mobile number'), '1712345678')
   await userEvent.type(screen.getByLabelText('Password'), 'Paddy2026!')
-  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-  await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/welcome?next=%2F'))
-  expect(getAccessToken()).toBe('a1')
+  expect(await screen.findByRole('heading', { name: 'Check your e-mail' })).toBeInTheDocument()
+  expect(screen.getByText(/Open the confirmation link we sent to nasrin@farm.bd/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+  expect(getAccessToken()).toBeNull()
+  expect(hasStoredSession()).toBe(false)
   expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/sign-up')
-  expect(body(0)).toEqual({
-    name: 'Nasrin Akter',
-    email: 'nasrin@farm.bd',
-    countryCode: '+880',
-    mobileNumber: '1712345678',
-    password: 'Paddy2026!',
-  })
-  expect(body(1)).toEqual({ identifier: 'nasrin@farm.bd', password: 'Paddy2026!' })
+  expect(body(0)).toEqual({ name: 'Nasrin Akter', email: 'nasrin@farm.bd', password: 'Paddy2026!' })
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Send a new link' }))
+  expect(await screen.findByText('If the address is registered, a new link is on its way.')).toBeInTheDocument()
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/resend-verification')
+  expect(body(1)).toEqual({ email: 'nasrin@farm.bd' })
 })
 
 test('sign-up checks the password rule before sending', async () => {
@@ -110,18 +107,19 @@ test('sign-up checks the password rule before sending', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
-test('an account that was created but not signed in says so', async () => {
-  fetchMock.mockResolvedValueOnce(envelope(200, tokens.user)).mockResolvedValueOnce(envelope(500, null))
-  renderWithProviders(<App />, '/sign-up')
+test('a duplicate e-mail leaves the visitor on the form with an error', async () => {
+  fetchMock.mockResolvedValueOnce(envelope(400, null, 'User already exists with email.'))
+  renderWithProviders(<App />, '/sign-up?next=%2Fquestions')
 
   await userEvent.type(await screen.findByLabelText('Full name'), 'Karim')
-  await userEvent.click(screen.getByRole('button', { name: 'Add an e-mail too' }))
   await userEvent.type(screen.getByLabelText('E-mail'), 'karim@farm.bd')
-  await userEvent.type(screen.getByLabelText('Mobile number'), '1812345678')
   await userEvent.type(screen.getByLabelText('Password'), 'Jute2026#')
   await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(SIGNED_UP_BUT_NOT_IN)
+  expect(await screen.findByRole('alert')).toHaveTextContent('User already exists with email.')
+  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in?next=%2Fquestions')
+  expect(screen.getByLabelText('E-mail')).toHaveValue('karim@farm.bd')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 
 test('a stored session is restored on load', async () => {
@@ -226,7 +224,7 @@ test('the sign-in page says what you get and switches to Bengali before typing',
   await userEvent.click(header.getByRole('button', { name: 'English' }))
 })
 
-test('the password can be shown, Forgot sits by its label, and sign-up switches between phone and e-mail', async () => {
+test('the password can be shown and registration uses e-mail only', async () => {
   const { unmount } = renderWithProviders(<App />, '/sign-in')
   const password = await screen.findByLabelText('Password')
   expect(password).toHaveAttribute('type', 'password')
@@ -236,8 +234,10 @@ test('the password can be shown, Forgot sits by its label, and sign-up switches 
   unmount()
 
   renderWithProviders(<App />, '/sign-up')
-  expect(await screen.findByLabelText('Mobile number')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'E-mail' }))
-  expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
+  expect(await screen.findByLabelText('E-mail')).toBeRequired()
   expect(screen.queryByLabelText('Mobile number')).not.toBeInTheDocument()
+  expect(screen.queryByText('Continue with Google')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription('Enter a valid e-mail address.')
+  expect(fetchMock).not.toHaveBeenCalled()
 })

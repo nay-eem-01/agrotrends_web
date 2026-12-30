@@ -8,6 +8,7 @@ test('password rules match the backend', () => {
   expect(passwordProblem('abcdefg1!')).toMatch(/capital/)
   expect(passwordProblem('Abcdefgh!')).toMatch(/number/)
   expect(passwordProblem('Abcdefgh1')).toMatch(/symbol/)
+  expect(passwordProblem('Paddy2026_')).toMatch(/symbol/)
   expect(passwordProblem('Paddy2026!')).toBeNull()
 })
 

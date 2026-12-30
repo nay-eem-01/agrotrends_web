@@ -5,6 +5,13 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-29 · U1-01 registration and verification
+
+- Web registration asks for name, e-mail and password. It shows where the confirmation link went and offers a resend. Completing confirmation leaves guests signed out.
+- Lint, the production build and 408 tests passed. Chrome verified English desktop and Bangla mobile registration, resend, expiry, confirmation and replay against the modular backend and a local test mailbox.
+
+---
+
 ## 2026-12-10 · Bangla guide illustrations
 
 - Added 555 labeled Bangla phase illustrations for 100 Grow Guides. The existing guide and staff preview components load them through each phase's image, alt text, and caption fields.

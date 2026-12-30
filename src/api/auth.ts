@@ -1,7 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
 import { api } from './client'
-import { ApiError } from './errors'
-import { joinPhone } from '../lib/auth'
 import type { Schemas, UserResponse, WebTokenResponse } from './types'
 
 export type SignInRequest = Schemas['SignInRequest']
@@ -11,17 +9,10 @@ export function signIn(request: SignInRequest): Promise<WebTokenResponse> {
   return api<WebTokenResponse>('/api/auth/sign-in', { method: 'POST', body: request })
 }
 
-/** Creates the account; the backend returns the user but no tokens, so a sign-in follows. */
-export function signUp(request: SignUpRequest): Promise<UserResponse> {
-  return api<UserResponse>('/api/auth/sign-up', { method: 'POST', body: request })
-}
-
 /** Ends this session on the server and revokes every refresh token of the caller. */
 export function signOut(): Promise<null> {
   return api<null>('/api/auth/sign-out')
 }
-
-export const SIGNED_UP_BUT_NOT_IN = "Your account is ready, but we couldn't sign you in. Please sign in."
 
 export function useSignIn() {
   return useMutation({ mutationFn: signIn })
@@ -32,28 +23,29 @@ export function useGoogleSignIn() {
   return useMutation({ mutationFn: (idToken: string) => api<WebTokenResponse>('/api/auth/google', { method: 'POST', body: { idToken } }) })
 }
 
-/** Sign up (an e-mail, a phone number or both), then sign in with whichever was given and the same password. */
 export function useSignUp() {
   return useMutation({
-    mutationFn: async (request: SignUpRequest) => {
-      await signUp(request)
-      try {
-        return await signIn({ identifier: request.email || joinPhone(request.countryCode ?? '', request.mobileNumber ?? ''), password: request.password })
-      } catch (error) {
-        // The account exists now; trying the form again would only say the e-mail is taken.
-        const status = error instanceof ApiError ? error.status : 0
-        throw new ApiError(status, SIGNED_UP_BUT_NOT_IN)
-      }
-    },
+    mutationFn: (request: SignUpRequest) => api<UserResponse>('/api/auth/sign-up', { method: 'POST', body: request }),
+    gcTime: 0,
   })
 }
 
-/** Confirms the e-mail address with the token from the link the backend mailed; 400 when invalid or expired. */
-export function verifyEmail(token: string): Promise<null> {
-  return api<null>('/api/auth/verify-email', { method: 'POST', body: { token } })
+const pendingEmailVerifications = new Map<string, Promise<null>>()
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (token: string) => {
+      const pending = pendingEmailVerifications.get(token)
+      if (pending) return pending
+      const request = api<null>('/api/auth/verify-email', { method: 'POST', body: { token } })
+        .finally(() => pendingEmailVerifications.delete(token))
+      pendingEmailVerifications.set(token, request)
+      return request
+    },
+    gcTime: 0,
+  })
 }
 
-/** Always 200, so accounts can't be discovered; at most three links an hour per address. */
 export function useResendVerification() {
   return useMutation({ mutationFn: (email: string) => api<null>('/api/auth/resend-verification', { method: 'POST', body: { email } }) })
 }

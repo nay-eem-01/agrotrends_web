@@ -28,28 +28,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('sign-up needs an e-mail or a phone, and a phone-only account goes on to confirm its number', async () => {
-  const api = mockApi({
-    'POST /api/auth/sign-up': () => envelope(200, phoneUser),
-    'POST /api/auth/sign-in': () => envelope(200, { accessToken: 'a1', refreshToken: 'r1', user: phoneUser }),
-  })
-  renderWithProviders(<App />, '/sign-up')
-
-  await userEvent.type(await screen.findByLabelText('Full name'), 'Rahim')
-  await userEvent.type(screen.getByLabelText('Password'), 'Paddy2026!')
-  await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
-  expect(screen.getByLabelText('Mobile number')).toHaveAccessibleDescription('Give an e-mail address, a phone number or both.')
-  expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
-
-  await userEvent.type(screen.getByLabelText('Mobile number'), '01712345678')
-  await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
-
-  await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/verify-phone?next='))
-  expect(bodyOf(api, '/api/auth/sign-up')).toEqual({ name: 'Rahim', countryCode: '+880', mobileNumber: '01712345678', password: 'Paddy2026!' })
-  expect(bodyOf(api, '/api/auth/sign-in')).toEqual({ identifier: '+8801712345678', password: 'Paddy2026!' })
-  expect(await screen.findByRole('heading', { name: 'Confirm your phone number' })).toBeInTheDocument()
-})
-
 test('the SMS code confirms the number, and a new code waits a minute', async () => {
   const api = mockApi({
     ...signedInAs(phoneUser),

@@ -35,19 +35,13 @@ async function confirmationLink(email: string): Promise<string> {
   throw new Error(`No confirmation link for ${email} in ${mailLog}`)
 }
 
-const mobile = () => `17${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`
-
 async function signUpAndConfirm(page: Page, person: { name: string; email: string }) {
   await page.goto('/sign-up')
   await page.getByLabel('Full name').fill(person.name)
-  await page.getByRole('button', { name: 'Add an e-mail too' }).click()
   await page.getByLabel('E-mail', { exact: true }).fill(person.email)
-  await page.getByLabel('Mobile number').fill(mobile())
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome to AgroTrends' })).toBeVisible()
-  await page.getByRole('link', { name: 'Skip for now' }).click()
-  await expect(page.getByRole('region', { name: 'Confirm your e-mail' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Check your e-mail' })).toBeVisible()
   await page.goto(await confirmationLink(person.email))
   await expect(page.getByRole('heading', { name: 'E-mail confirmed' })).toBeVisible()
 }

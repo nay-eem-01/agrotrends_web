@@ -3,7 +3,7 @@ export function passwordProblem(password: string): string | null {
   if (!password) return 'Enter a password.'
   if (/\s/.test(password)) return "A password can't contain spaces."
   if (password.length < 8 || password.length > 16) return 'Use 8 to 16 characters.'
-  if (!/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+  if (!/[A-Z]/.test(password) || !/\d/.test(password) || !/\W/.test(password)) {
     return 'Include a capital letter, a number and a symbol.'
   }
   return null

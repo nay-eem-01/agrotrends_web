@@ -91,6 +91,40 @@ test('an expired link offers a new one by e-mail when signed out', async () => {
   expect(bodyOf(api, '/api/auth/resend-verification')).toEqual({ email: 'karim@farm.bd' })
 })
 
+test('a guest can retry verification after a temporary failure without starting a session', async () => {
+  let available = false
+  const api = mockApi({
+    'POST /api/auth/verify-email': () => available ? envelope(200, null) : envelope(503, null, 'Service temporarily unavailable.'),
+  })
+  renderWithProviders(<App />, '/verify-email?token=retry-link')
+
+  expect(await screen.findByRole('heading', { name: 'Could not confirm your e-mail' })).toBeInTheDocument()
+  available = true
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { name: 'E-mail confirmed' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+  expect(api.mock.calls.filter(([url]) => url === '/api/auth/verify-email')).toHaveLength(2)
+  expect(hasStoredSession()).toBe(false)
+})
+
+test('reopening a used link checks with the server again', async () => {
+  let used = false
+  const api = mockApi({
+    'POST /api/auth/verify-email': () => {
+      if (used) return envelope(400, null)
+      used = true
+      return envelope(200, null)
+    },
+  })
+  const { unmount } = renderWithProviders(<App />, '/verify-email?token=single-use-link')
+  expect(await screen.findByRole('heading', { name: 'E-mail confirmed' })).toBeInTheDocument()
+
+  unmount()
+  renderWithProviders(<App />, '/verify-email?token=single-use-link')
+  expect(await screen.findByRole('heading', { name: 'This link is invalid or has expired' })).toBeInTheDocument()
+  expect(api.mock.calls.filter(([url]) => url === '/api/auth/verify-email')).toHaveLength(2)
+})
+
 test('a suspended account is signed out once, with the moderators’ message', async () => {
   localStorage.setItem('agrotrends.refreshToken', 'r0')
   const api = mockApi({

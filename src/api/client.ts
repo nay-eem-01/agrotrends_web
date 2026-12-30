@@ -1,6 +1,6 @@
 import { getLang } from '../lib/i18n'
 import { ApiError, NETWORK_ERROR_MESSAGE, SERVER_ERROR_MESSAGE } from './errors'
-import type { WebTokenResponse } from './types'
+import type { BrowserSession, SessionSchemas } from './types'
 
 /** The envelope around every response body (backend `HttpResponse`). */
 interface Envelope<T> {
@@ -13,10 +13,8 @@ interface Envelope<T> {
 /** Empty in development (the Vite proxy forwards `/api`); set VITE_API_BASE_URL only for a split deploy. */
 const BASE_URL: string = import.meta.env?.VITE_API_BASE_URL ?? ''
 
-/** Sessions from before the cookie kept the refresh token here; it is read once, sent, and removed (F24.18). */
 const LEGACY_REFRESH_TOKEN_KEY = 'agrotrends.refreshToken'
-/** Only that a session exists on this device, so a reload knows to refresh; no token, nothing secret. */
-const SESSION_KEY = 'agrotrends.session'
+export const SESSION_KEY = 'agrotrends.session'
 const REFRESH_PATH = '/api/auth/refresh-token'
 
 /**
@@ -25,39 +23,50 @@ const REFRESH_PATH = '/api/auth/refresh-token'
  */
 const REFRESH_AHEAD_MS = 60_000
 
-/**
- * The access token lives in memory only. The refresh token lives in an HttpOnly cookie the backend sets on every
- * sign-in and refresh (`agrotrends_refresh`, path /api/auth, backend 4.37), out of reach of any script on the page.
- */
 let accessToken: string | null = null
 let accessTokenExpiresAt: number | null = null
-let refreshing: Promise<WebTokenResponse> | null = null
+let boundMarker: string | null = null
+let refreshing: { marker: string; promise: Promise<BrowserSession> } | null = null
 let onSessionLost: (notice?: string) => void = () => {}
 
 export function getAccessToken(): string | null {
-  return accessToken
+  return boundMarker === readStorage(SESSION_KEY) ? accessToken : null
+}
+
+function sessionMarker(): string | null {
+  const current = readStorage(SESSION_KEY)
+  if (readStorage(LEGACY_REFRESH_TOKEN_KEY) === null) return current
+  writeStorage(LEGACY_REFRESH_TOKEN_KEY, null)
+  if (current) return current
+  writeStorage(SESSION_KEY, '1')
+  return readStorage(SESSION_KEY)
 }
 
 export function hasStoredSession(): boolean {
-  return readStorage(SESSION_KEY) !== null || readStorage(LEGACY_REFRESH_TOKEN_KEY) !== null
+  return sessionMarker() !== null
 }
 
-/**
- * Start the session from sign-in, sign-up or a refresh. The body's `refreshToken` (still sent for one release) is
- * ignored: the cookie carries it.
- */
-export function startSession(tokens: Pick<WebTokenResponse, 'accessToken' | 'refreshToken'>): void {
-  accessToken = tokens.accessToken ?? null
-  accessTokenExpiresAt = accessToken ? tokenExpiry(accessToken) : null
-  writeStorage(SESSION_KEY, accessToken ? '1' : null)
+export function startSession(tokens: Pick<BrowserSession, 'accessToken'>): void {
+  const marker = crypto.getRandomValues(new Uint32Array(4)).join('-')
   writeStorage(LEGACY_REFRESH_TOKEN_KEY, null)
+  writeStorage(SESSION_KEY, tokens.accessToken ? marker : null)
+  setAccessToken(tokens.accessToken ?? null)
+}
+
+function setAccessToken(token: string | null): void {
+  accessToken = token
+  accessTokenExpiresAt = token ? tokenExpiry(token) : null
+  boundMarker = readStorage(SESSION_KEY)
 }
 
 export function clearSession(): void {
-  accessToken = null
-  accessTokenExpiresAt = null
   writeStorage(SESSION_KEY, null)
   writeStorage(LEGACY_REFRESH_TOKEN_KEY, null)
+  forgetAccessToken()
+}
+
+export function forgetAccessToken(): void {
+  setAccessToken(null)
 }
 
 /**
@@ -92,34 +101,91 @@ interface RequestOptions {
  */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (options.anonymous) return parse<T>(await send(path, options, false), options.html)
-  if (!path.startsWith('/api/auth/') && isAccessTokenExpiring()) {
-    // Best effort: if it fails the request still goes out and the 401 path (or an anonymous read) takes over.
+  const marker = readStorage(SESSION_KEY)
+  const authenticated = getAccessToken() !== null
+  const refreshable = authenticated && !path.startsWith('/api/auth/')
+  if (refreshable && isAccessTokenExpiring()) {
     await refreshSession().catch(() => undefined)
   }
+  if (authenticated && marker !== readStorage(SESSION_KEY)) {
+    throw new ApiError(401, 'Please sign in again.')
+  }
   const first = await send(path, options)
-  if (first.status === 401 && accessToken !== null && !path.startsWith('/api/auth/')) {
+  if (authenticated && marker !== readStorage(SESSION_KEY)) {
+    throw new ApiError(401, 'Please sign in again.')
+  }
+  if (first.status === 401 && refreshable && marker === readStorage(SESSION_KEY) && getAccessToken() !== null) {
     try {
       await refreshSession()
     } catch {
       return parse<T>(first, options.html)
     }
-    return parse<T>(await send(path, options), options.html)
+    if (marker !== readStorage(SESSION_KEY)) throw new ApiError(401, 'Please sign in again.')
+    const retried = await send(path, options)
+    if (marker !== readStorage(SESSION_KEY)) throw new ApiError(401, 'Please sign in again.')
+    return parse<T>(retried, options.html)
   }
   return parse<T>(first, options.html)
 }
 
-/** Get a new access token with the stored refresh token. Concurrent callers share one request. */
-export function refreshSession(): Promise<WebTokenResponse> {
-  if (!refreshing) {
-    refreshing = doRefresh().finally(() => {
-      refreshing = null
-    })
-  }
-  return refreshing
+async function withBrowserSessionLock<T>(action: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return action()
+  return await navigator.locks.request('agrotrends.browser-session', action)
 }
 
-/** On app start: turn a stored refresh token into a session, or resolve null when there is none. */
-export async function restoreSession(): Promise<WebTokenResponse | null> {
+async function sessionPost(path: string, body?: unknown, withToken = false): Promise<Response> {
+  const csrf = await api<SessionSchemas['CsrfValue']>('/api/auth/csrf', { anonymous: true })
+  if (!csrf?.headerName || !csrf.token) throw new ApiError(0, SERVER_ERROR_MESSAGE)
+  return send(path, { method: 'POST', body }, withToken, { [csrf.headerName]: csrf.token })
+}
+
+export function beginBrowserSession(path: string, body: unknown, linking = false): Promise<BrowserSession> {
+  const expected = readStorage(SESSION_KEY)
+  return withBrowserSessionLock(async () => {
+    if (linking && (readStorage(SESSION_KEY) !== expected || !getAccessToken())) throw new ApiError(401, 'Please sign in again.')
+    if (linking && isAccessTokenExpiring()) {
+      const marker = sessionMarker()
+      if (marker) await doRefresh(marker)
+    }
+    const result = await parse<BrowserSession>(await sessionPost(path, body, linking))
+    if (!result?.accessToken || !result.user) throw new ApiError(0, SERVER_ERROR_MESSAGE)
+    startSession(result)
+    return result
+  })
+}
+
+export function endBrowserSession(): Promise<boolean> {
+  const expected = readStorage(SESSION_KEY)
+  return withBrowserSessionLock(async () => {
+    if (readStorage(SESSION_KEY) !== expected || !getAccessToken()) return false
+    const marker = sessionMarker()
+    if (marker && isAccessTokenExpiring()) await doRefresh(marker)
+    const first = await sessionPost('/api/auth/sign-out', undefined, true)
+    if (first.status === 401 && marker) {
+      await doRefresh(marker)
+      await parse(await sessionPost('/api/auth/sign-out', undefined, true))
+    } else {
+      await parse(first)
+    }
+    clearSession()
+    return true
+  })
+}
+
+export function refreshSession(): Promise<BrowserSession> {
+  const marker = sessionMarker()
+  if (!marker || (accessToken !== null && boundMarker !== marker)) {
+    return Promise.reject(new ApiError(401, 'Please sign in again.'))
+  }
+  if (refreshing?.marker === marker) return refreshing.promise
+  const promise = withBrowserSessionLock(() => doRefresh(marker)).finally(() => {
+    if (refreshing?.promise === promise) refreshing = null
+  })
+  refreshing = { marker, promise }
+  return promise
+}
+
+export async function restoreSession(): Promise<BrowserSession | null> {
   if (!hasStoredSession()) return null
   try {
     return await refreshSession()
@@ -129,7 +195,7 @@ export async function restoreSession(): Promise<WebTokenResponse | null> {
 }
 
 function isAccessTokenExpiring(now = Date.now()): boolean {
-  return accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt - now <= REFRESH_AHEAD_MS
+  return getAccessToken() !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt - now <= REFRESH_AHEAD_MS
 }
 
 /** The JWT's `exp` in milliseconds, or null when the token can't be read (then only a 401 triggers a refresh). */
@@ -145,19 +211,16 @@ export function tokenExpiry(token: string): number | null {
   }
 }
 
-async function doRefresh(): Promise<WebTokenResponse> {
-  if (!hasStoredSession()) throw new ApiError(401, 'Please sign in again.')
-  // The cookie goes with the request; a session from before it still has its token here, sent this once.
-  const legacy = readStorage(LEGACY_REFRESH_TOKEN_KEY)
-  // A network failure throws before the try: the session is kept so a later attempt can still succeed.
-  const response = await send(REFRESH_PATH, { method: 'POST', body: legacy ? { refreshToken: legacy } : undefined }, false)
+async function doRefresh(marker: string): Promise<BrowserSession> {
+  if (sessionMarker() !== marker) throw new ApiError(401, 'Please sign in again.')
   try {
-    const tokens = await parse<WebTokenResponse>(response)
-    startSession(tokens)
+    const tokens = await parse<BrowserSession>(await sessionPost(REFRESH_PATH))
+    if (!tokens?.accessToken) throw new ApiError(0, SERVER_ERROR_MESSAGE)
+    if (sessionMarker() !== marker) throw new ApiError(401, 'Please sign in again.')
+    setAccessToken(tokens.accessToken)
     return tokens
   } catch (error) {
-    // Expired, revoked or reused refresh token: the session is over. A 5xx leaves it for another try.
-    if (error instanceof ApiError && error.status < 500) {
+    if (error instanceof ApiError && error.status >= 400 && error.status < 500 && sessionMarker() === marker) {
       clearSession()
       onSessionLost(error.status === 403 ? error.message : undefined)
     }
@@ -165,8 +228,8 @@ async function doRefresh(): Promise<WebTokenResponse> {
   }
 }
 
-async function send(path: string, options: RequestOptions, withToken = true): Promise<Response> {
-  const headers: Record<string, string> = { Accept: options.html ? 'text/html' : 'application/json' }
+async function send(path: string, options: RequestOptions, withToken = true, extraHeaders?: Record<string, string>): Promise<Response> {
+  const headers: Record<string, string> = { Accept: options.html ? 'text/html' : 'application/json', ...extraHeaders }
   let body: BodyInit | undefined
   if (options.text !== undefined) {
     headers['Content-Type'] = 'text/plain'
@@ -177,7 +240,8 @@ async function send(path: string, options: RequestOptions, withToken = true): Pr
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(options.body)
   }
-  if (withToken && accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const token = withToken ? getAccessToken() : null
+  if (token) headers.Authorization = `Bearer ${token}`
 
   try {
     // The backend's messages follow the reader's language; English is its default, so only Bengali is sent.

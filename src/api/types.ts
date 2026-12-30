@@ -1,7 +1,10 @@
 import type { components } from './schema'
+import type { components as sessionComponents } from './session-schema'
 
 /** Response and request types generated from the backend's OpenAPI document. */
 export type Schemas = components['schemas']
+export type SessionSchemas = sessionComponents['schemas']
+export type BrowserSession = SessionSchemas['WebTokenResponse']
 
 export type UserResponse = Schemas['UserResponse']
 export type WebTokenResponse = Schemas['WebTokenResponse']

@@ -1,26 +1,27 @@
 import { useMutation } from '@tanstack/react-query'
-import { api } from './client'
-import type { Schemas, UserResponse, WebTokenResponse } from './types'
+import { api, beginBrowserSession, endBrowserSession } from './client'
+import type { BrowserSession, Schemas, SessionSchemas, UserResponse, WebTokenResponse } from './types'
 
 export type SignInRequest = Schemas['SignInRequest']
 export type SignUpRequest = Schemas['SignUpRequest']
 
-export function signIn(request: SignInRequest): Promise<WebTokenResponse> {
-  return api<WebTokenResponse>('/api/auth/sign-in', { method: 'POST', body: request })
+export function signIn(request: SessionSchemas['SignInRequest']): Promise<BrowserSession> {
+  return beginBrowserSession('/api/auth/sign-in', request)
 }
 
-/** Ends this session on the server and revokes every refresh token of the caller. */
-export function signOut(): Promise<null> {
-  return api<null>('/api/auth/sign-out')
+export function signOut(): Promise<boolean> {
+  return endBrowserSession()
 }
 
 export function useSignIn() {
-  return useMutation({ mutationFn: signIn })
+  return useMutation({ mutationFn: signIn, gcTime: 0 })
 }
 
-/** Google's ID token for our tokens; the backend creates the account on first use and counts the e-mail as confirmed. */
-export function useGoogleSignIn() {
-  return useMutation({ mutationFn: (idToken: string) => api<WebTokenResponse>('/api/auth/google', { method: 'POST', body: { idToken } }) })
+export function useGoogleSignIn(linking: boolean) {
+  return useMutation({
+    mutationFn: (idToken: string) => beginBrowserSession('/api/auth/google', { idToken }, linking),
+    gcTime: 0,
+  })
 }
 
 export function useSignUp() {

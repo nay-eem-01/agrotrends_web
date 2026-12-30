@@ -92,6 +92,39 @@ test('Google sign-in sends the ID token and signs in', async () => {
   expect(JSON.parse(call[1]!.body as string)).toEqual({ idToken: 'google-id-token' })
 })
 
+test('Google requests verified e-mail sign-in before linking a third-party address', async () => {
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1.apps.googleusercontent.com')
+  let callback: (response: { credential: string }) => void = () => {}
+  window.google = {
+    accounts: { id: {
+      initialize: (options) => { callback = options.callback },
+      renderButton: (parent) => { parent.textContent = 'Continue with Google' },
+    } },
+  }
+  const verified = { ...user, email: 'karim@example.org', emailVerified: true }
+  const proof = 'Verify your e-mail and sign in with your AgroTrends account before linking Google.'
+  const api = mockApi({
+    'POST /api/auth/google': (_url, init) => new Headers(init?.headers).has('Authorization')
+      ? envelope(200, { accessToken: 'linked', user: verified })
+      : envelope(403, null, proof),
+    'POST /api/auth/sign-in': () => envelope(200, { accessToken: 'member', user: verified }),
+  })
+  renderWithProviders(<App />, '/sign-in')
+
+  await screen.findByText('Continue with Google')
+  callback({ credential: 'first-google-credential' })
+  await userEvent.click(await screen.findByRole('link', { name: 'Sign in with e-mail to link Google' }))
+  await userEvent.type(screen.getByLabelText('E-mail'), verified.email)
+  await userEvent.type(screen.getByLabelText('Password'), 'Paddy2026!')
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('heading', { name: 'Link your Google account' })
+  await screen.findByText('Continue with Google')
+  callback({ credential: 'link-google-credential' })
+  await waitFor(() => expect(getAccessToken()).toBe('linked'))
+  const googleRequests = api.mock.calls.filter(([url]) => url === '/api/auth/google')
+  expect(googleRequests[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer member', 'X-CSRF-TOKEN': 'test-csrf-proof' })
+})
+
 test("Google's button is drawn in the page's language and redrawn when it changes", async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1.apps.googleusercontent.com')
   const locales: unknown[] = []

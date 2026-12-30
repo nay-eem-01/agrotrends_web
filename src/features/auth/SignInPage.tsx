@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useSignIn } from '../../api/auth'
 import { errorMessage } from '../../api/errors'
-import { isEmail, isPhone, safeNext, signInIdentifier } from '../../lib/auth'
+import { isEmail, safeNext } from '../../lib/auth'
 import { useFormValidation } from '../../ui/FormValidation'
 import { Button } from '../../ui/Button'
 import { PasswordField } from '../../ui/PasswordField'
@@ -29,15 +29,15 @@ export function SignInPage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     const found = {
-      email: isEmail(email) || isPhone(email) ? undefined : t('Enter your e-mail address or phone number.'),
+      email: isEmail(email) ? undefined : t('Enter a valid e-mail address.'),
       password: password ? undefined : t('Enter your password.'),
     }
     if (reportErrors(found)) return
     signIn.mutate(
-      { identifier: signInIdentifier(email), password },
+      { identifier: email.trim(), password },
       {
         onSuccess: (tokens) => {
-          session.signedIn(tokens)
+          session.signedIn(tokens, true)
           navigate(next, { replace: true })
         },
       },
@@ -55,9 +55,10 @@ export function SignInPage() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         {summary}
         <TextField
-          label={t('E-mail or phone number')}
+          label={t('E-mail')}
+          type="email"
           autoComplete="username"
-          placeholder="you@example.com or 01712345678"
+          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           id={fieldId('email')} error={errors.email}
@@ -80,7 +81,7 @@ export function SignInPage() {
         </Button>
       </form>
       <p className="mt-8 text-sm text-ink-muted">
-        New to AgroTrends?{' '}
+        {t('New to AgroTrends?')}{' '}
         <Link to={signUpLink} className="font-medium text-paddy underline-offset-4 hover:underline">
           {t('Create an account')}
         </Link>

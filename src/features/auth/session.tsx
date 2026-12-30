@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { signOut as signOutRequest } from '../../api/auth'
-import { clearSession, hasStoredSession, restoreSession, setSessionLostHandler, startSession } from '../../api/client'
-import type { UserResponse, WebTokenResponse } from '../../api/types'
+import { SESSION_KEY, clearSession, forgetAccessToken, getAccessToken, hasStoredSession, restoreSession, setSessionLostHandler, startSession } from '../../api/client'
+import type { BrowserSession, UserResponse } from '../../api/types'
+
+import { errorMessage } from '../../api/errors'
 
 type Status = 'restoring' | 'anonymous' | 'signed-in'
 
@@ -12,8 +14,7 @@ interface Session {
   user: UserResponse | null
   /** Why the last session ended, for sign-in to show (e.g. after a password change); null otherwise. */
   endNotice: string | null
-  /** Store the tokens from sign-in and mark the reader as signed in. */
-  signedIn: (tokens: WebTokenResponse) => void
+  signedIn: (tokens: BrowserSession, established?: boolean) => void
   /**
    * Ends the session. `remote: false` skips the server call when the backend has already revoked it; `notice` is
    * shown on sign-in (RequireAuth carries it there).
@@ -25,17 +26,15 @@ interface Session {
 
 const SessionContext = createContext<Session | null>(null)
 
-/**
- * Holds who is signed in. On start a stored refresh token is turned back into a session; until that settles the
- * status is `restoring`, so guarded screens wait instead of bouncing a signed-in reader to sign-in.
- */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<Status>(() => (hasStoredSession() ? 'restoring' : 'anonymous'))
   const [user, setUser] = useState<UserResponse | null>(null)
   const [endNotice, setEndNotice] = useState<string | null>(null)
+  const revision = useRef(0)
 
   const becomeAnonymous = useCallback(() => {
+    revision.current++
     setUser(null)
     setStatus('anonymous')
     // Cached reads were made as the old reader ("followed by me", drafts); drop them.
@@ -56,29 +55,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [becomeAnonymous])
 
   useEffect(() => {
-    if (!hasStoredSession()) return
-    let active = true
-    restoreSession().then((tokens) => {
-      if (!active) return
-      if (tokens?.user) {
-        setUser(tokens.user)
-        setStatus('signed-in')
-      } else {
-        setStatus('anonymous')
-      }
-    })
-    return () => {
-      active = false
+    let disposed = false
+
+    async function restore() {
+      const attempt = ++revision.current
+      const tokens = await restoreSession()
+      if (disposed || revision.current !== attempt) return
+      setUser(tokens?.user ?? null)
+      setStatus(tokens?.user ? 'signed-in' : 'anonymous')
     }
-  }, [])
+
+    function sessionChanged(event: StorageEvent) {
+      if (event.storageArea !== localStorage || (event.key !== SESSION_KEY && event.key !== null)) return
+      forgetAccessToken()
+      becomeAnonymous()
+      setEndNotice(null)
+      if (hasStoredSession()) {
+        setStatus('restoring')
+        void restore()
+      }
+    }
+
+    if (hasStoredSession()) void restore()
+    window.addEventListener('storage', sessionChanged)
+    return () => {
+      disposed = true
+      window.removeEventListener('storage', sessionChanged)
+    }
+  }, [becomeAnonymous])
 
   const signedIn = useCallback(
-    (tokens: WebTokenResponse) => {
-      startSession(tokens)
+    (tokens: BrowserSession, established = false) => {
+      if (established && getAccessToken() !== tokens.accessToken) return
+      if (!established) startSession(tokens)
+      revision.current++
+      queryClient.clear()
       setEndNotice(null)
       setUser(tokens.user ?? null)
       setStatus('signed-in')
-      queryClient.clear()
     },
     [queryClient],
   )
@@ -86,12 +100,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async ({ remote = true, notice }: { remote?: boolean; notice?: string } = {}) => {
     if (remote) {
       try {
-        await signOutRequest()
-      } catch {
-        // Signed out here either way; the server-side session expires on its own.
+        if (!(await signOutRequest())) return
+      } catch (error) {
+        if (getAccessToken() || hasStoredSession()) toast.error(errorMessage(error))
+        return
       }
+    } else {
+      clearSession()
     }
-    clearSession()
     setEndNotice(notice ?? null)
     becomeAnonymous()
   }, [becomeAnonymous])

@@ -13,6 +13,10 @@ export function page<T>(content: T[], number = 0, last = true) {
   return { content, number, last, size: content.length, totalElements: content.length, totalPages: 1, first: number === 0, empty: content.length === 0 }
 }
 
+export function csrfResponse(): Response {
+  return envelope(200, { headerName: 'X-CSRF-TOKEN', token: 'test-csrf-proof' })
+}
+
 type Handler = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>
 
 /**
@@ -23,7 +27,7 @@ export function mockApi(routes: Record<string, Handler>) {
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = new URL(String(input), 'http://localhost')
     const key = `${init?.method ?? 'GET'} ${url.pathname}`
-    const handler = routes[key]
+    const handler = routes[key] ?? (key === 'GET /api/auth/csrf' ? csrfResponse : undefined)
     if (!handler) throw new Error(`Unexpected request: ${key}`)
     return handler(url, init)
   })

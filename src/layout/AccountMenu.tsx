@@ -57,7 +57,7 @@ export function AccountMenu() {
     setSigningOut(true)
     // Leave a protected page before clearing the session so its guard does not send the reader to sign-in.
     navigate('/', { replace: true })
-    return signOut()
+    return signOut().finally(() => setSigningOut(false))
   }
 
   if (mobile) {

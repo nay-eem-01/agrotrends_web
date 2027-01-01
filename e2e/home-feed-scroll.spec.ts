@@ -5,10 +5,14 @@ const pageSize = 10
 async function mockDiscover(page: Page, kind: 'story' | 'question', total: number, failSecondPage = false) {
   const requests: number[] = []
   const endpoint = kind === 'story' ? '/api/blogs/all' : '/api/questions/all'
-  await page.addInitScript(() => localStorage.setItem('agrotrends.refreshToken', 'fixture'))
+  await page.addInitScript(() => localStorage.setItem('agrotrends.session', 'fixture'))
   await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
     const url = new URL(route.request().url())
     const envelope = (payload: unknown) => ({ success: true, payload })
+    if (url.pathname === '/api/auth/csrf') {
+      await route.fulfill({ json: { success: true, payload: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } } })
+      return
+    }
     if (url.pathname === '/api/auth/refresh-token') {
       await route.fulfill({ json: envelope({ accessToken: 'fixture', user: { id: 9, name: 'Rafiq Ahmed' } }) })
       return

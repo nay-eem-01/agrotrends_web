@@ -5,6 +5,15 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2026-12-30 · U2-01 web sign-in and sessions
+
+- Email and Google sign-in, refresh and logout use the modular session API. The active access token stays in memory and the browser stores a session marker for reloads and tab changes.
+- Tabs serialize session writes with Web Locks. A change of account clears the previous reader’s private queries. Google linking for a third-party email starts with verified AgroTrends sign-in.
+- All 410 tests, lint and the production build passed. Google linking was verified with a test double.
+- Chrome verified English desktop and Bangla mobile sign-in, simultaneous tab restore, session-scoped logout and two-account switching against the modular preview.
+
+---
+
 ## 2026-12-29 · U1-01 registration and verification
 
 - Web registration asks for name, e-mail and password. It shows where the confirmation link went and offers a resend. Completing confirmation leaves guests signed out.

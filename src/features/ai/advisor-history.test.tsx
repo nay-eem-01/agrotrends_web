@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { clearSession } from '../../api/client'
 import App from '../../App'
 import { envelope, mockApi, page } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { chooseOption, renderWithProviders } from '../../test/render'
 
 function signedIn(routes: object) {
@@ -19,6 +20,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 test('earlier questions are listed and open to their answers', async () => {
+  useOctober2026()
   mockApi(
     signedIn({
       'GET /api/ai/history': (url: URL) =>

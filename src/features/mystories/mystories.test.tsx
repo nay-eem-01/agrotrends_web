@@ -6,6 +6,7 @@ import type { StorySummary } from '../../api/types'
 import App from '../../App'
 import { saveLocalDraft } from '../../lib/draft'
 import { envelope, mockApi, page } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { openMoreActions, renderWithProviders } from '../../test/render'
 
 function signedInAs(user: object) {
@@ -24,6 +25,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 test('drafts list the server drafts and the one on this device', async () => {
+  useOctober2026()
   saveLocalDraft({ title: 'Boro notes', html: '<p>x</p>' })
   const api = mockApi({ ...signedInAs(author), 'GET /api/blogs/me/drafts': () => envelope(200, page([draft])) })
   renderWithProviders(<App />, '/me/stories')

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { clearSession } from '../../api/client'
 import App from '../../App'
 import { envelope, mockApi, page } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { renderWithProviders } from '../../test/render'
 
 function staff() {
@@ -96,6 +97,7 @@ test('another moderator acting first (409) shows the message', async () => {
 })
 
 test('closed reports are listed by status', async () => {
+  useOctober2026()
   const api = mockApi({ ...staff(), 'GET /api/admin/reports': () => envelope(200, page([report(5, { status: 'DISMISSED' })])) })
   renderWithProviders(<App />, '/admin/reports?status=DISMISSED')
   expect(await screen.findByText('by Reporter 5 · Oct 15')).toBeInTheDocument()

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { clearSession } from '../../api/client'
 import App from '../../App'
 import { envelope, mockApi, page } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { pickOption, renderWithProviders } from '../../test/render'
 
 const admin = { id: 1, name: 'Admin', email: 'admin@agrotrends.local', roles: ['SUPER ADMIN'] }
@@ -96,6 +97,7 @@ const roles = [
 ]
 
 test('a member page shows their counts and lets staff revoke, give and remove roles', async () => {
+  useOctober2026()
   const detail = { user: { ...karim, roles: ['USER', 'Moderator'], bannedAt: '2026-10-10T00:00:00Z' }, questions: 4, answers: 9, publishedStories: 1, openReports: 2, expertTopics: [{ id: 3, name: 'Rice' }] }
   const api = mockApi({
     ...signedInAdmin(),

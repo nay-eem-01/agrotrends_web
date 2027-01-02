@@ -5,6 +5,13 @@ Plan and progress: `docs/ROADMAP.md`. Design: `docs/DESIGN.md`.
 
 ---
 
+## 2027-01-02 · Screen tests across calendar years
+
+- Six screen tests now use a fixed October 2026 clock for their same-year date assertions. Each test restores the clock afterward. Production formatting is unchanged.
+- All 47 tests in the six screen suites and the date formatter suite passed under UTC.
+
+---
+
 ## 2026-12-30 · U2-01 web sign-in and sessions
 
 - Email and Google sign-in, refresh and logout use the modular session API. The active access token stays in memory and the browser stores a session marker for reloads and tab changes.

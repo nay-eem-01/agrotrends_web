@@ -4,6 +4,7 @@ import { clearSession } from '../../api/client'
 import type { BlogResponse } from '../../api/types'
 import App from '../../App'
 import { envelope, mockApi } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { renderWithProviders } from '../../test/render'
 
 const story: BlogResponse = {
@@ -47,6 +48,7 @@ test('a skeleton fills the reading column until the story arrives', async () => 
 })
 
 test('a story shows its title, author, details and cleaned body', async () => {
+  useOctober2026()
   const api = mockApi({
     'GET /api/blogs/slug/rice-blast-and-nitrogen': () => envelope(200, story),
     'GET /api/comments/blog/402': () => envelope(200, []),

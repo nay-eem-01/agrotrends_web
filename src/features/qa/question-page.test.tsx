@@ -5,6 +5,7 @@ import { clearSession } from '../../api/client'
 import type { Question } from '../../api/questions'
 import App from '../../App'
 import { envelope, mockApi } from '../../test/api'
+import { useOctober2026 } from '../../test/dates'
 import { openMoreActions, renderWithProviders } from '../../test/render'
 
 const question: Question = {
@@ -246,6 +247,7 @@ test('the tags sit under the title, before the question text', async () => {
 })
 
 test('the side panel gives the numbers, a way to the AI answer and Write an answer; views once counted', async () => {
+  useOctober2026()
   mockApi({
     'GET /api/questions/id/5': () => envelope(200, { ...question, answerCount: 2, viewCount: 1204 }),
     'GET /api/answers/question/5': () => envelope(200, [answer(1)]),

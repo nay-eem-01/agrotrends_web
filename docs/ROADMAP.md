@@ -13,6 +13,10 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 ---
 
+## Test maintenance
+
+- [x] Keep screen tests for October 2026 dates stable across calendar years.
+
 ## Identity
 
 | Ticket | Status |

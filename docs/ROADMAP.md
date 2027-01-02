@@ -17,7 +17,8 @@ previous one and PRs into the phase's base branch (see `.claude/skills/git-workf
 
 | Ticket | Status |
 |---|---|
-| U1-01 registration and e-mail verification | Ready for review |
+| U1-01 registration and e-mail verification | Merged to development |
+| U2-01 sign-in and browser sessions | Ready for review |
 
 ---
 

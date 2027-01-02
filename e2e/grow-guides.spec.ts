@@ -19,7 +19,15 @@ const secondStep = 'দ্বিতীয় পরীক্ষার ধাপ'
 const notice = 'Saved in this browser. Sign in to sync across devices.'
 
 async function token(request: APIRequestContext, account: { email?: string; password?: string }, admin = false) {
+  let headers: Record<string, string> | undefined
+  if (!admin) {
+    const csrf = await request.get('/api/auth/csrf')
+    expect(csrf.ok()).toBeTruthy()
+    const { headerName, token } = (await csrf.json()).payload
+    headers = { [headerName]: token }
+  }
   const response = await request.post(admin ? '/api/admin/sign-in' : '/api/auth/sign-in', {
+    headers,
     data: { identifier: account.email, password: account.password },
   })
   expect(response.ok()).toBeTruthy()
@@ -47,7 +55,7 @@ async function seed(request: APIRequestContext, fixture: typeof fixtures[number]
 }
 
 async function signIn(page: Page, account: { email?: string; password?: string }) {
-  await page.getByLabel('E-mail or phone number', { exact: true }).fill(account.email!)
+  await page.getByLabel('E-mail', { exact: true }).fill(account.email!)
   await page.getByLabel('Password', { exact: true }).fill(account.password!)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('button', { name: /Account/ })).toBeVisible()

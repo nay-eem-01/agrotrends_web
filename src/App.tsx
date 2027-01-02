@@ -27,6 +27,7 @@ const MyStoriesPage = page(() => import('./features/mystories/MyStoriesPage'), '
 const AskPage = page(() => import('./features/qa/AskPage'), 'AskPage')
 const QuestionPage = page(() => import('./features/qa/QuestionPage'), 'QuestionPage')
 const QuestionsPage = page(() => import('./features/qa/QuestionsPage'), 'QuestionsPage')
+const LinkGooglePage = page(() => import('./features/auth/GoogleSignIn'), 'LinkGooglePage')
 const SettingsPage = page(() => import('./features/settings/SettingsPage'), 'SettingsPage')
 const SearchPage = page(() => import('./features/search/SearchPage'), 'SearchPage')
 const StoryById = page(() => import('./features/story/StoryById'), 'StoryById')
@@ -102,6 +103,7 @@ export default function App() {
           <Route path="/me/stories" element={<MyStoriesPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/link-google" element={<LinkGooglePage />} />
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/verify-phone" element={<VerifyPhonePage />} />
           <Route path="/experts/apply" element={<ExpertApplyPage />} />

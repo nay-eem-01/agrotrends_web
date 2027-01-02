@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api, clearSession, getAccessToken, hasStoredSession, queryString, restoreSession, setSessionLostHandler, startSession, tokenExpiry } from './client'
+import { csrfResponse } from '../test/api'
 import { ApiError, NETWORK_ERROR_MESSAGE, SERVER_ERROR_MESSAGE } from './errors'
 
 function envelope(status: number, payload: unknown, message = 'OK', success = status < 400) {
@@ -12,7 +13,10 @@ function envelope(status: number, payload: unknown, message = 'OK', success = st
 const fetchMock = vi.fn<typeof fetch>()
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    if (input === '/api/auth/csrf') return Promise.resolve(csrfResponse())
+    return fetchMock(input, init)
+  })
   localStorage.clear()
   clearSession()
   setSessionLostHandler(() => {})
@@ -29,7 +33,7 @@ function authHeader(call: number): string | undefined {
 }
 
 test('returns the payload and sends the access token', async () => {
-  startSession({ accessToken: 'a1', refreshToken: 'r1' })
+  startSession({ accessToken: 'a1' })
   fetchMock.mockResolvedValueOnce(envelope(200, { id: 7 }))
 
   await expect(api('/api/user/me')).resolves.toEqual({ id: 7 })
@@ -62,7 +66,7 @@ test('a network failure is a friendly ApiError', async () => {
 })
 
 test('a 401 refreshes once through the cookie and retries; no token is stored', async () => {
-  startSession({ accessToken: 'old', refreshToken: 'r1' })
+  startSession({ accessToken: 'old' })
   fetchMock
     .mockResolvedValueOnce(envelope(401, null, 'Token expired'))
     .mockResolvedValueOnce(envelope(200, { accessToken: 'new', refreshToken: 'r2' }))
@@ -76,22 +80,22 @@ test('a 401 refreshes once through the cookie and retries; no token is stored', 
   expect(authHeader(1)).toBeUndefined()
   expect(authHeader(2)).toBe('Bearer new')
   expect(localStorage.getItem('agrotrends.refreshToken')).toBeNull()
-  expect(localStorage.getItem('agrotrends.session')).toBe('1')
+  expect(localStorage.getItem('agrotrends.session')).toMatch(/^\d+(-\d+){3}$/)
   expect(JSON.stringify(localStorage)).not.toContain('r2')
 })
 
-test('a session from before the cookie sends its stored token once, then forgets it', async () => {
+test('an old session marker is replaced and the stored token is discarded', async () => {
   localStorage.setItem('agrotrends.refreshToken', 'legacy')
   fetchMock.mockResolvedValueOnce(envelope(200, { accessToken: 'a1', refreshToken: 'r2' }))
 
   await expect(restoreSession()).resolves.toMatchObject({ accessToken: 'a1' })
-  expect((fetchMock.mock.calls[0][1] as RequestInit).body).toBe('{"refreshToken":"legacy"}')
+  expect((fetchMock.mock.calls[0][1] as RequestInit).body).toBeUndefined()
   expect(localStorage.getItem('agrotrends.refreshToken')).toBeNull()
   expect(hasStoredSession()).toBe(true)
 })
 
 test('signing out on this device leaves nothing behind; other reads keep same-origin credentials', async () => {
-  startSession({ accessToken: 'a1', refreshToken: 'r1' })
+  startSession({ accessToken: 'a1' })
   clearSession()
   expect(hasStoredSession()).toBe(false)
   fetchMock.mockResolvedValueOnce(envelope(200, []))
@@ -100,7 +104,7 @@ test('signing out on this device leaves nothing behind; other reads keep same-or
 })
 
 test('concurrent 401s share a single refresh', async () => {
-  startSession({ accessToken: 'old', refreshToken: 'r1' })
+  startSession({ accessToken: 'old' })
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input)
     if (url === '/api/auth/refresh-token') return envelope(200, { accessToken: 'new', refreshToken: 'r2' })
@@ -115,7 +119,7 @@ test('concurrent 401s share a single refresh', async () => {
 test('a rejected refresh ends the session', async () => {
   const lost = vi.fn()
   setSessionLostHandler(lost)
-  startSession({ accessToken: 'old', refreshToken: 'r1' })
+  startSession({ accessToken: 'old' })
   fetchMock
     .mockResolvedValueOnce(envelope(401, null))
     .mockResolvedValueOnce(envelope(401, null, 'Refresh token has expired. Please sign in again.'))
@@ -127,7 +131,7 @@ test('a rejected refresh ends the session', async () => {
 })
 
 test('an unreachable server during refresh keeps the stored session', async () => {
-  startSession({ accessToken: 'old', refreshToken: 'r1' })
+  startSession({ accessToken: 'old' })
   fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
   await expect(restoreSession()).resolves.toBeNull()
@@ -135,7 +139,7 @@ test('an unreachable server during refresh keeps the stored session', async () =
 })
 
 test('auth paths never trigger a refresh', async () => {
-  startSession({ accessToken: 'a', refreshToken: 'r1' })
+  startSession({ accessToken: 'a' })
   fetchMock.mockResolvedValueOnce(envelope(401, null, 'Invalid email or password.'))
 
   await expect(api('/api/auth/sign-in', { method: 'POST', body: {} })).rejects.toMatchObject({ message: 'Invalid email or password.' })
@@ -162,7 +166,7 @@ test('reads the expiry from a JWT and ignores anything else', () => {
 
 test('refreshes before a request when the access token is about to expire', async () => {
   const fresh = jwt(900)
-  startSession({ accessToken: jwt(30), refreshToken: 'r1' })
+  startSession({ accessToken: jwt(30) })
   fetchMock
     .mockResolvedValueOnce(envelope(200, { accessToken: fresh, refreshToken: 'r2' }))
     .mockResolvedValueOnce(envelope(200, { followedByMe: true }))
@@ -174,7 +178,7 @@ test('refreshes before a request when the access token is about to expire', asyn
 
 test('a token with time left is used as it is', async () => {
   const token = jwt(600)
-  startSession({ accessToken: token, refreshToken: 'r1' })
+  startSession({ accessToken: token })
   fetchMock.mockResolvedValueOnce(envelope(200, 'ok'))
 
   await api('/api/authors/3')
@@ -183,7 +187,7 @@ test('a token with time left is used as it is', async () => {
 })
 
 test('a failed early refresh still sends the request', async () => {
-  startSession({ accessToken: jwt(10), refreshToken: 'r1' })
+  startSession({ accessToken: jwt(10) })
   fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(envelope(200, 'ok'))
 
   await expect(api('/api/blogs/all')).resolves.toBe('ok')
